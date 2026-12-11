@@ -424,7 +424,17 @@
     return { ok: true, data: data };
   }
 
+  // ---------- 前提の欄の確認日（constants.js の出典のうち、いちばん古い checked。使い方の頁の出典の表へ） ----------
+  function oldestChecked() {
+    return Object.keys(C).map(function (k) { return C[k].checked; }).sort()[0];
+  }
+  function checkedItem() {
+    var d = oldestChecked();
+    return '確認日 <time datetime="' + d + '">' + d + '</time>・<a href="./guide.html#sources">出典</a>';
+  }
+
   var api = {
+    oldestChecked: oldestChecked, checkedItem: checkedItem,
     normalizeInput: normalizeInput, ready: ready, livingMonthly: livingMonthly, medicalYear: medicalYear,
     stageOf: stageOf, educationYear: educationYear, pensionEstimate: pensionEstimate, startFactor: startFactor,
     nenkinShotoku: nenkinShotoku, pensionNet: pensionNet, takeHomeRate: takeHomeRate,

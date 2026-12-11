@@ -411,6 +411,7 @@
     li.push('1 年目の生活費 ' + manYen(base.rows[0].parts.living) + '（' + (d.living === null ? '家計調査の平均から住まい・医療・教育を引いた額、' + base.rows[0].persons + ' 人' : '入力') + '）');
     li.push('1 年目の医療費 ' + manYen(base.rows[0].parts.medical) + '・住まい ' + manYen(base.rows[0].parts.housing + base.rows[0].parts.loan));
     li.push('利回り ' + d.rate + '%・物価の上昇率 ' + d.inflation + '%・昇給率 ' + d.raise + '%');
+    li.push(Calc.checkedItem());
     $('basis').innerHTML = li.map(function (t) { return '<li>' + t + '</li>'; }).join('');
     bar.set(sm.negAge === null ? d.endAge + ' 歳まで 0 を切らない' : sm.negAge + ' 歳で 0 を切る');
   }
