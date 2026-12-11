@@ -232,6 +232,21 @@ test('使い方ページの出典の表が constants と一致する（各行の
   assert.equal(rows.length, Object.keys(C).length, '出典の表に constants に無い行がある');
 });
 
+test('結果の前提の欄の確認日 ＝ constants の出典のいちばん古い checked（Q-1984。印刷にも出す）', () => {
+  const oldest = Object.values(C).reduce((m, c) => (c.checked < m ? c.checked : m), '9999-12-31');
+  const item = Calc.checkedItem();
+  const m = item.match(/^確認日 <time datetime="(\d{4}-\d{2}-\d{2})">(\d{4}-\d{2}-\d{2})<\/time>・<a href="\.\/guide\.html#([\w-]+)">出典<\/a>$/);
+  assert.ok(m, `欄の字の形が違う: ${item}`);
+  assert.equal(m[1], oldest, 'datetime がいちばん古い checked と違う');
+  assert.equal(m[2], oldest, '表示の日付がいちばん古い checked と違う');
+  assert.match(guide, new RegExp(`<table id="${m[3]}"`), 'リンク先が使い方の頁の出典の表でない');
+  const mainJs = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
+  assert.match(mainJs, /li\.push\(Calc\.checkedItem\(\)\);\s*\$\('basis'\)\.innerHTML = li\.map/, '前提の欄の終わりに出していない');
+  const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+  assert.match(css.slice(css.lastIndexOf('@media print {')), /main details::details-content\s*\{[^}]*display:\s*block/, '印刷で前提の欄の中が出ない');
+  assert.doesNotMatch(index, /id="basis"[^>]*no-print|class="[^"]*no-print[^"]*"[^>]*id="basis"/, '前提の欄に no-print が付いている');
+});
+
 test('使い方ページの出典の表の数字が constants と一致する（data-yen の値）', () => {
   const nums = [...guide.matchAll(/data-yen="([a-zA-Z0-9.]+)">([\d,.]+)/g)];
   assert.ok(nums.length >= 20, '数字の行が少ない: ' + nums.length);
