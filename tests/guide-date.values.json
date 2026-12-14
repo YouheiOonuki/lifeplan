@@ -1,5 +1,6 @@
 {
   "html": {
     "guide.html": "constants.js#CHECKED"
-  }
+  },
+  "skipDirs": ["_seido-keisan"]
 }
