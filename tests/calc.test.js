@@ -304,10 +304,10 @@ test('上限: その額で 100 歳の年末まで 0 を切らず、0.1 万円・
       assert.notEqual(negAt(raw2, r.ctx, Math.round((k.limit.amount + 0.1) * 10) / 10), null);
     }
     assert.ok(L.kids[0].limit.amount >= L.kids[1].limit.amount && L.kids[1].limit.amount >= L.kids[2].limit.amount);
-    // 支出 +10% の前提での上限: その前提で 0 を切らず、0.1 万円上げると切る。入力どおりの上限より低い
+    // 支出 +10% の前提での上限: 住まいのほかの支出が 1 割多い前提で 0 を切らず、0.1 万円上げると切る。入力どおりの上限より低い（D1872）
     const E = L.exp10;
     const d = Calc.normalizeInput(raw, Y);
-    const neg10 = (a) => Calc.summarize(Calc.simulate(Calc.withHousing(d, a), r.ctx, { expenseMul: 1.1 }), d).negAge;
+    const neg10 = (a) => Calc.summarize(Calc.simulate(Calc.withHousing(d, a), r.ctx, { expenseMul: 1.1, housingMul: 1 }), d).negAge;
     assert.equal(neg10(E.amount), null);
     assert.notEqual(neg10(Math.round((E.amount + 0.1) * 10) / 10), null);
     assert.ok(E.amount < L.amount);
@@ -342,6 +342,27 @@ test('物価の上昇率は支出と給料・年金に掛け、持ち家の返�
   assert.equal(rows[5].work, Math.round(1000000 * f(5)));          // 35 歳: 給料に物価
   assert.equal(rows[35].pension, Math.round(1000000 * f(35)));     // 65 歳: 年金に物価
   assert.equal(rows[5].parts.loan, 1200000);                         // 返済は契約の額のまま
+});
+
+test('退職金にも物価の上昇率を掛ける（D1872）', () => {
+  const d = Calc.normalizeInput(zeroInput({ inflation: 2, retireAge: 60, severance: 1000 }), Y);
+  const rows = Calc.simulate(d, ZERO_CTX);
+  const x = rows.find((r) => r.age === 60);
+  assert.equal(x.severance, Math.round(10000000 * Math.pow(1.02, x.age - d.age)));
+});
+
+test('支出 +10% の上限では、住まいの額（家賃・更新料・返済）に 1.1 を掛けない（D1872）', () => {
+  const rent = Calc.normalizeInput(zeroInput({ housing: { type: 'rent', rent: 10, renewal: 1 }, living: 20 }), Y);
+  const a = Calc.simulate(rent, ZERO_CTX, { expenseMul: 1.1, housingMul: 1 });
+  assert.equal(a[0].parts.housing, 1200000);
+  assert.equal(a[1].parts.housing, 1300000);
+  assert.equal(a[0].parts.living, Math.round(2400000 * 1.1));
+  const own = Calc.normalizeInput(zeroInput({ housing: { type: 'own', loan: 10, loanYears: 30, ownCost: 20 } }), Y);
+  const b = Calc.simulate(own, ZERO_CTX, { expenseMul: 1.1, housingMul: 1 });
+  assert.equal(b[0].parts.loan, 1200000);
+  assert.equal(b[0].parts.housing, Math.round(200000 * 1.1));   // 固定資産税と修繕はほかの支出と同じ
+  // 支出 +10% の筋書き（住まいも含めた 1 割増し）は今のまま
+  assert.equal(Calc.simulate(own, ZERO_CTX, { expenseMul: 1.1 })[0].parts.loan, 1320000);
 });
 
 test('例の世帯（EXAMPLE）は原点の世帯で、必須の欄の placeholder と同じ値。main.js は 4 項目が全部空の間だけ例で計算する', () => {
