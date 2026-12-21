@@ -184,6 +184,7 @@ fieldset.kid legend { font-weight: 700; padding: 0 var(--sp-1); }
 .special .sp-del { min-height: var(--tap); margin-bottom: var(--sp-4); }
 
 .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; }
+.kpis-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kpi { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); background: var(--bg); }
 .kpi-l { display: block; font-size: var(--fs-s); color: var(--muted); }
 .kpi-v { display: block; font-size: var(--fs-l); font-weight: 700; }

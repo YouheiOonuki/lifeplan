@@ -275,3 +275,86 @@ test('画面: 広告は meta だけ（script なし）、使い方ページは s
   assert.match(index, /data-reset-storage="lifeplan_"/);
   assert.match(index, /reset-storage\.js/);
 });
+
+// ---------- 住まいに出せる月の額の上限（Q-2213。企画書 73 の 5.1） ----------
+// 原点の世帯: 38 歳・年収 600 万・配偶者 300 万・子 2020 年と 2023 年生まれ・賃貸 月 12 万
+const GENTEN = (extra) => Object.assign({ age: 38, income: 600, spouse: { has: true, income: 300 }, kids: [{ birth: 2020 }, { birth: 2023 }], housing: { type: 'rent', rent: 12 } }, extra);
+const negAt = (raw, ctx, amount) => {
+  const d = Calc.normalizeInput(raw, Y);
+  return Calc.summarize(Calc.simulate(Calc.withHousing(d, amount), ctx), d).negAge;
+};
+
+test('上限: その額で 100 歳の年末まで 0 を切らず、0.1 万円・1 万円上げると切る（賃貸・持ち家・子の進路ごと）', needSeido, () => {
+  const cases = [GENTEN(), GENTEN({ housing: { type: 'own', loan: 11, loanYears: 35 } }), GENTEN({ housing: { type: 'rent', rent: 25 } }), GENTEN({ savings: 500, rate: 1 })];
+  for (const raw of cases) {
+    const r = Calc.run(raw, deps(), Y);
+    const L = r.limit;
+    assert.ok(L.amount > 0 && !L.capped, JSON.stringify(raw.housing));
+    assert.equal(negAt(raw, r.ctx, L.amount), null);
+    assert.notEqual(negAt(raw, r.ctx, Math.round((L.amount + 0.1) * 10) / 10), null);
+    assert.notEqual(negAt(raw, r.ctx, L.amount + 1), null);
+    // 上限の線は、上限の額で計算した残高
+    assert.equal(L.summary.negAge, null);
+    assert.equal(L.rows.length, r.scenarios[0].rows.length);
+    // 子の進路ごと: 画面の大学の選び 4 つを在るだけ（D1864）。大学なし ≥ 国立 ≥ 私立（文系）。それぞれ同じ性質
+    assert.deepEqual(L.kids.map((k) => k.univ), ['none', 'kokuritsu', 'bun', 'ri']);
+    for (const k of L.kids) {
+      const raw2 = Object.assign({}, raw, { kids: raw.kids.map((c) => Object.assign({}, c, { univ: k.univ })) });
+      assert.equal(negAt(raw2, r.ctx, k.limit.amount), null);
+      assert.notEqual(negAt(raw2, r.ctx, Math.round((k.limit.amount + 0.1) * 10) / 10), null);
+    }
+    assert.ok(L.kids[0].limit.amount >= L.kids[1].limit.amount && L.kids[1].limit.amount >= L.kids[2].limit.amount);
+    // 支出 +10% の前提での上限: その前提で 0 を切らず、0.1 万円上げると切る。入力どおりの上限より低い
+    const E = L.exp10;
+    const d = Calc.normalizeInput(raw, Y);
+    const neg10 = (a) => Calc.summarize(Calc.simulate(Calc.withHousing(d, a), r.ctx, { expenseMul: 1.1 }), d).negAge;
+    assert.equal(neg10(E.amount), null);
+    assert.notEqual(neg10(Math.round((E.amount + 0.1) * 10) / 10), null);
+    assert.ok(E.amount < L.amount);
+  }
+});
+
+test('上限: 原点の世帯は 月 13.5 万円（今の 12 万円との差 1.5 万円）', needSeido, () => {
+  const L = Calc.run(GENTEN(), deps(), Y).limit;
+  assert.equal(L.current, 12);
+  assert.equal(L.amount, 13.5);
+});
+
+test('上限: 住まいの額が 0 でも 0 を切る世帯は上限を出さず、何歳で切るかを返す', needSeido, () => {
+  const L = Calc.run({ age: 60, income: 0, housing: { type: 'rent', rent: 5 } }, deps(), Y).limit;
+  assert.equal(L.amount, null);
+  assert.equal(L.rows, null);
+  assert.equal(typeof L.zero.negAge, 'number');
+});
+
+test('上限: 探す上（1,000 万円）でも 0 を切らなければ capped', () => {
+  const d = Calc.normalizeInput(zeroInput({ savings: 1000, housing: { type: 'own', loan: 5, loanYears: 0 } }), Y);
+  const L = Calc.housingLimit(d, ZERO_CTX);
+  assert.equal(L.capped, true);
+  assert.equal(L.amount, Calc.HOUSING_MAX);
+});
+
+test('物価の上昇率は支出と給料・年金に掛け、持ち家の返済には掛けない（D1864）', () => {
+  const ctx = Object.assign({}, ZERO_CTX, { takeHomeSelf: 1, pensionSelf: 1000000 });
+  const d = Calc.normalizeInput(zeroInput({ income: 100, inflation: 2, retireAge: 40, pension: { self: 100, start: 60 }, housing: { type: 'own', loan: 10, loanYears: 50 } }), Y);
+  const rows = Calc.simulate(d, ctx);
+  const f = (t) => Math.pow(1.02, t);
+  assert.equal(rows[5].work, Math.round(1000000 * f(5)));          // 35 歳: 給料に物価
+  assert.equal(rows[35].pension, Math.round(1000000 * f(35)));     // 65 歳: 年金に物価
+  assert.equal(rows[5].parts.loan, 1200000);                         // 返済は契約の額のまま
+});
+
+test('例の世帯（EXAMPLE）は原点の世帯で、必須の欄の placeholder と同じ値。main.js は 4 項目が全部空の間だけ例で計算する', () => {
+  const E = C.EXAMPLE;
+  assert.deepEqual(GENTEN({ kidsText: '2020、2023' }), E);
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const ph = (id) => (html.match(new RegExp('id="' + id + '"[^>]*placeholder="例：([^"]*)"')) || [])[1];
+  assert.equal(ph('age'), String(E.age));
+  assert.equal(ph('income'), String(E.income));
+  assert.equal(ph('spouse-income'), String(E.spouse.income));
+  assert.equal(ph('kids'), E.kidsText);
+  assert.equal(ph('rent'), String(E.housing.rent));
+  const main = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
+  assert.match(main, /var calcIn = blank\(state\) \? window\.Constants\.EXAMPLE : state;/);
+  assert.match(main, /store\.set\('draft', state\)/);   // 保存するのは欄の値で、例ではない
+});

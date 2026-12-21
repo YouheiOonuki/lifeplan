@@ -163,6 +163,12 @@
   var last = null;
 
   // 折れ線の枠と目盛りは retire-mark.js の frame（退職の年齢の印と同じ目盛りを使う）。mk = 印の位置（無ければ null）
+  // 折れ線は 2 本: 今入れた額（実線）と、上限の額（破線）。上限が無い世帯は 1 本（Q-2213）
+  function chartRes(res) {
+    var sc = [res.scenarios[0]];
+    if (res.limit.rows) sc.push({ key: 'limit', rows: res.limit.rows, summary: res.limit.summary });
+    return { input: res.input, scenarios: sc };
+  }
   function chartSvg(res, f, mk) {
     var sc = res.scenarios, rows0 = sc[0].rows;
     var W = f.W, H = f.H, L = f.L, R = f.R, T = f.T, B = f.B, lo = f.lo, hi = f.hi, a0 = f.a0, a1 = f.a1, X = f.x, Yp = f.y;
@@ -180,7 +186,7 @@
     out.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Yp(0).toFixed(1) + '" y2="' + Yp(0).toFixed(1) + '" class="zero"/>');
     // 線は枠の上下で切る（印を動かしている間は枠を止めるので、線が枠を超えることがある。Q-610）
     out.push('<clipPath id="chart-clip"><rect x="0" y="' + T + '" width="' + W + '" height="' + (H - T - B) + '"/></clipPath><g clip-path="url(#chart-clip)">');
-    var cls = ['l-base', 'l-exp', 'l-rate'];
+    var cls = ['l-base', 'l-exp'];
     for (var i = sc.length - 1; i >= 0; i--) {
       var pts = sc[i].rows.map(function (r) { return X(r.age).toFixed(1) + ',' + Yp(r.balance).toFixed(1); }).join(' ');
       out.push('<polyline points="' + pts + '" class="' + cls[i] + '"/>');
@@ -252,7 +258,8 @@
     m.btn.dataset.vside = Math.min(f.H - f.B, Math.max(f.T, y)) * s - (tap / 2 - 4) - lab.offsetHeight < 0 ? 'b' : 't';
   }
   function topOf(y, f) { return (Math.min(f.H - f.B, Math.max(f.T, y)) / f.H * 100) + '%'; }   // 枠を止めている間に線が枠を出ても、印は枠の中
-  function renderChart(res) {
+  function renderChart(full) {
+    var res = chartRes(full);
     var box = $('chart'), mR = marks.retire, mP = marks.pension;
     var f = hold || RM.frame(res, box.clientWidth);
     var r = RM.range(mR.input.min, mR.input.max, res.input.age);
@@ -364,9 +371,17 @@
     return sum.negAge === null ? d.endAge + ' 歳まで 0 を切りません' : sum.negAge + ' 歳';
   }
 
+  // 上限の字: 「月 13.5 万円」
+  function manM(v) { return '月 ' + Number(v).toLocaleString('ja-JP', { maximumFractionDigits: 1 }) + ' 万円'; }
+  function signed(v) { var r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toLocaleString('ja-JP', { maximumFractionDigits: 1 }) + ' 万円'; }
+  function limText(l) { return l.amount === null ? 'なし' : (l.capped ? manM(l.amount) + ' 以上' : manM(l.amount)); }
+  var UNIV_ROW = { none: '大学なし', kokuritsu: '国立大学', bun: '私立大学（文系）', ri: '私立大学（理系）' };
+
   function render(res) {
     var ok = res && res.ready;
     $('kpis').hidden = $('chart-box').hidden = $('scen-box').hidden = !ok;
+    $('lim-kpis').hidden = !ok || res.limit.amount === null;
+    $('kid-lim-box').hidden = !ok || !res.limit.kids.length;
     $('csv').disabled = $('print').disabled = !ok;
     if (!ok) {
       $('result').textContent = '—';
@@ -375,20 +390,34 @@
       bar.set('');
       return;
     }
-    var d = res.input, base = res.scenarios[0], sm = base.summary;
-    if (sm.negAge === null) {
-      $('result').textContent = d.endAge + ' 歳まで 0 を切りません';
-      $('result-sub').textContent = 'この前提では、' + d.endAge + ' 歳の年末の残高は ' + manYen(sm.last.balance) + 'です。';
+    var d = res.input, base = res.scenarios[0], sm = base.summary, L = res.limit;
+    var rent = d.housing.type === 'rent', what = rent ? '家賃' : '返済';
+    var cond = rent ? '家賃が' : 'あと ' + d.housing.loanYears + ' 年の返済が';
+    if (L.amount === null) {
+      $('result').textContent = what + ' 0 円でも ' + L.zero.negAge + ' 歳で 0 を切ります';
+      $('result-sub').textContent = 'この前提では、住まいの額が 0 円でも ' + L.zero.negAge + ' 歳（' + L.zero.negYear + ' 年）で残高が 0 を切ります。';
     } else {
-      $('result').textContent = sm.negAge + ' 歳で残高が 0 を切ります';
-      $('result-sub').textContent = 'この前提では ' + sm.negAge + ' 歳（' + sm.negYear + ' 年）で残高が 0 を切ります。';
+      $('result').textContent = what + ' ' + limText(L) + 'まで';
+      var sub = cond + limText(L) + 'までなら、この前提で ' + d.endAge + ' 歳の年末まで残高が 0 を切りません。';
+      if (sm.negAge !== null) sub += '今の ' + manM(L.current) + 'では ' + sm.negAge + ' 歳（' + sm.negYear + ' 年）で 0 を切ります。';
+      $('result-sub').textContent = sub;
+      $('k-diff-l').textContent = '今の' + what + ' ' + manM(L.current) + 'との差';
+      $('k-diff').textContent = L.capped ? '—' : signed(L.amount - L.current);
+      $('k-lim10').textContent = limText(L.exp10);
+    }
+    if (L.kids.length) {
+      $('kid-lim').innerHTML = '<caption>子の大学ごとの' + what + 'の上限</caption><thead><tr><th scope="col">大学</th><th scope="col">上限</th><th scope="col">今の額との差</th></tr></thead><tbody>' +
+        L.kids.map(function (k) {
+          var a = k.limit.amount;
+          return '<tr><th scope="row">' + UNIV_ROW[k.univ] + '</th><td>' + limText(k.limit) + '</td><td>' + (a === null || k.limit.capped ? '—' : signed(a - L.current)) + '</td></tr>';
+        }).join('') + '</tbody>';
     }
     $('k-neg').textContent = sm.negAge === null ? 'なし' : sm.negAge + ' 歳';
     $('k-60').textContent = d.age > 60 ? '—（60 歳を過ぎています）' : manYen(sm.at60);
     $('k-edu').textContent = manYen(sm.eduTotal);
     renderChart(res);
-    var marks = ['実線', '破線', '点線'];
-    $('legend').innerHTML = res.scenarios.map(function (x, i) { return '<span class="lg lg-' + i + '">' + marks[i] + '：' + x.label + '</span>'; }).join('') +
+    $('legend').innerHTML = '<span class="lg lg-0">実線：今の' + what + ' ' + manM(L.current) + '</span>' +
+      (L.rows ? '<span class="lg lg-1">破線：上限 ' + limText(L) + '</span>' : '') +
       (sm.negAge !== null ? '<span class="lg lg-neg">赤：0 を切った年</span>' : '');
     $('scen').innerHTML = '<caption>3 つの前提を並べる</caption><thead><tr><th scope="col">前提</th><th scope="col">0 を切る年齢</th><th scope="col">60 歳時点</th><th scope="col">' + d.endAge + ' 歳の年末</th></tr></thead><tbody>' +
       res.scenarios.map(function (x) {
@@ -413,7 +442,7 @@
     li.push('利回り ' + d.rate + '%・物価の上昇率 ' + d.inflation + '%・昇給率 ' + d.raise + '%');
     li.push(Calc.checkedItem());
     $('basis').innerHTML = li.map(function (t) { return '<li>' + t + '</li>'; }).join('');
-    bar.set(sm.negAge === null ? d.endAge + ' 歳まで 0 を切らない' : sm.negAge + ' 歳で 0 を切る');
+    bar.set(L.amount === null ? L.zero.negAge + ' 歳で 0 を切る' : what + ' ' + limText(L) + 'まで');
   }
 
   function summaries(d) {
@@ -429,10 +458,13 @@
     });
   }
 
+  // 必須の 4 項目が全部空の間は、例の世帯（constants.js の EXAMPLE）の答えを出す。欄にも保存にも入れない（Q-2213）
+  function blank(st) { return [st.age, st.income, st.kidsText, st.housing.rent, st.housing.loan].every(function (v) { return String(v || '').trim() === ''; }); }
   function update() {
     timer = null;
     var state = current();
-    var res = depsOk ? Calc.run(state, deps, THIS_YEAR) : { ready: false, input: Calc.normalizeInput(state, THIS_YEAR) };
+    var calcIn = blank(state) ? window.Constants.EXAMPLE : state;
+    var res = depsOk ? Calc.run(calcIn, deps, THIS_YEAR) : { ready: false, input: Calc.normalizeInput(state, THIS_YEAR) };
     last = res;
     render(res);
     summaries(res.input);
