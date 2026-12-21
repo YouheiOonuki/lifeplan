@@ -296,14 +296,21 @@ test('上限: その額で 100 歳の年末まで 0 を切らず、0.1 万円・
     // 上限の線は、上限の額で計算した残高
     assert.equal(L.summary.negAge, null);
     assert.equal(L.rows.length, r.scenarios[0].rows.length);
-    // 子の進路ごと: 大学なし ≥ 国立 ≥ 私立（文系）。それぞれ同じ性質
-    assert.deepEqual(L.kids.map((k) => k.univ), ['none', 'kokuritsu', 'bun']);
+    // 子の進路ごと: 画面の大学の選び 4 つを在るだけ（D1864）。大学なし ≥ 国立 ≥ 私立（文系）。それぞれ同じ性質
+    assert.deepEqual(L.kids.map((k) => k.univ), ['none', 'kokuritsu', 'bun', 'ri']);
     for (const k of L.kids) {
       const raw2 = Object.assign({}, raw, { kids: raw.kids.map((c) => Object.assign({}, c, { univ: k.univ })) });
       assert.equal(negAt(raw2, r.ctx, k.limit.amount), null);
       assert.notEqual(negAt(raw2, r.ctx, Math.round((k.limit.amount + 0.1) * 10) / 10), null);
     }
     assert.ok(L.kids[0].limit.amount >= L.kids[1].limit.amount && L.kids[1].limit.amount >= L.kids[2].limit.amount);
+    // 支出 +10% の前提での上限: その前提で 0 を切らず、0.1 万円上げると切る。入力どおりの上限より低い
+    const E = L.exp10;
+    const d = Calc.normalizeInput(raw, Y);
+    const neg10 = (a) => Calc.summarize(Calc.simulate(Calc.withHousing(d, a), r.ctx, { expenseMul: 1.1 }), d).negAge;
+    assert.equal(neg10(E.amount), null);
+    assert.notEqual(neg10(Math.round((E.amount + 0.1) * 10) / 10), null);
+    assert.ok(E.amount < L.amount);
   }
 });
 
@@ -325,4 +332,29 @@ test('上限: 探す上（1,000 万円）でも 0 を切らなければ capped',
   const L = Calc.housingLimit(d, ZERO_CTX);
   assert.equal(L.capped, true);
   assert.equal(L.amount, Calc.HOUSING_MAX);
+});
+
+test('物価の上昇率は支出と給料・年金に掛け、持ち家の返済には掛けない（D1864）', () => {
+  const ctx = Object.assign({}, ZERO_CTX, { takeHomeSelf: 1, pensionSelf: 1000000 });
+  const d = Calc.normalizeInput(zeroInput({ income: 100, inflation: 2, retireAge: 40, pension: { self: 100, start: 60 }, housing: { type: 'own', loan: 10, loanYears: 50 } }), Y);
+  const rows = Calc.simulate(d, ctx);
+  const f = (t) => Math.pow(1.02, t);
+  assert.equal(rows[5].work, Math.round(1000000 * f(5)));          // 35 歳: 給料に物価
+  assert.equal(rows[35].pension, Math.round(1000000 * f(35)));     // 65 歳: 年金に物価
+  assert.equal(rows[5].parts.loan, 1200000);                         // 返済は契約の額のまま
+});
+
+test('例の世帯（EXAMPLE）は原点の世帯で、必須の欄の placeholder と同じ値。main.js は 4 項目が全部空の間だけ例で計算する', () => {
+  const E = C.EXAMPLE;
+  assert.deepEqual(GENTEN({ kidsText: '2020、2023' }), E);
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const ph = (id) => (html.match(new RegExp('id="' + id + '"[^>]*placeholder="例：([^"]*)"')) || [])[1];
+  assert.equal(ph('age'), String(E.age));
+  assert.equal(ph('income'), String(E.income));
+  assert.equal(ph('spouse-income'), String(E.spouse.income));
+  assert.equal(ph('kids'), E.kidsText);
+  assert.equal(ph('rent'), String(E.housing.rent));
+  const main = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
+  assert.match(main, /var calcIn = blank\(state\) \? window\.Constants\.EXAMPLE : state;/);
+  assert.match(main, /store\.set\('draft', state\)/);   // 保存するのは欄の値で、例ではない
 });

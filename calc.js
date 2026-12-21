@@ -271,14 +271,14 @@
     var years = Math.max(0, d.endAge - d.age);
     for (var t = 0; t <= years; t++) {
       var year = y0 + t, age = d.age + t, spAge = spAge0 === null ? null : spAge0 + t;
-      var f = Math.pow(1 + infl, t);   // 支出に掛ける物価の倍率
+      var f = Math.pow(1 + infl, t);   // 物価の倍率。支出（持ち家の返済のほか）と、給料・年金に掛ける（D1864）
       var grow = Math.pow(1 + raise, t);
       // 収入
       var work = 0, pension = 0, other = 0;
-      if (age < d.retireAge) work += Math.round(yen(d.income) * grow * ctx.takeHomeSelf);
-      if (spAge !== null && spAge < d.retireAge) work += Math.round(yen(d.spouse.income) * grow * ctx.takeHomeSpouse);
-      if (age >= d.pension.start) pension += Math.round(ctx.pensionSelf * ctx.netRateSelf);
-      if (spAge !== null && spAge >= d.pension.start) pension += Math.round(ctx.pensionSpouse * ctx.netRateSpouse);
+      if (age < d.retireAge) work += Math.round(yen(d.income) * grow * f * ctx.takeHomeSelf);
+      if (spAge !== null && spAge < d.retireAge) work += Math.round(yen(d.spouse.income) * grow * f * ctx.takeHomeSpouse);
+      if (age >= d.pension.start) pension += Math.round(ctx.pensionSelf * f * ctx.netRateSelf);
+      if (spAge !== null && spAge >= d.pension.start) pension += Math.round(ctx.pensionSpouse * f * ctx.netRateSpouse);
       if (age === d.retireAge) other += yen(d.severance);
       var income = work + pension + other;
       // 支出
@@ -346,28 +346,28 @@
     if (h.type === 'rent') h.rent = amount; else h.loan = amount;
     return Object.assign({}, d, { housing: h });
   }
-  function holds(d, ctx, amount) { return summarize(simulate(withHousing(d, amount), ctx), d).negAge === null; }
+  function holds(d, ctx, amount, sc) { return summarize(simulate(withHousing(d, amount), ctx, sc), d).negAge === null; }
 
   /** @returns { amount: 上限（万円。0 でも切るなら null）, capped: 探す上でも切らない, zero: 額 0 の筋書きの summary } */
-  function housingLimit(d, ctx) {
+  function housingLimit(d, ctx, sc) {
     var unit = Math.pow(10, R.manDecimals);   // 1 万円あたりの刻みの数
     var amt = function (n) { return n / unit; };
-    var zeroRows = simulate(withHousing(d, 0), ctx);
+    var zeroRows = simulate(withHousing(d, 0), ctx, sc);
     var zero = summarize(zeroRows, d);
     if (zero.negAge !== null) return { amount: null, capped: false, zero: zero };
     var top = HOUSING_MAX * unit;
-    if (holds(d, ctx, amt(top))) return { amount: HOUSING_MAX, capped: true, zero: zero };
+    if (holds(d, ctx, amt(top), sc)) return { amount: HOUSING_MAX, capped: true, zero: zero };
     var lo = 0, hi = unit;   // lo は切らない、hi は切る（になるまで倍にする）
-    while (hi < top && holds(d, ctx, amt(hi))) { lo = hi; hi = Math.min(top, hi * 2); }
+    while (hi < top && holds(d, ctx, amt(hi), sc)) { lo = hi; hi = Math.min(top, hi * 2); }
     while (hi - lo > 1) {
       var mid = Math.floor((lo + hi) / 2);
-      if (holds(d, ctx, amt(mid))) lo = mid; else hi = mid;
+      if (holds(d, ctx, amt(mid), sc)) lo = mid; else hi = mid;
     }
     return { amount: amt(lo), capped: false, zero: zero };
   }
 
-  // 子の進路ごとの上限: すべての子を「大学なし」「国立大学」「私立大学（文系）」にしたとき（幼稚園〜高校・自宅外は入力のまま）
-  var LIMIT_UNIVS = ['none', 'kokuritsu', 'bun'];
+  // 子の進路ごとの上限: すべての子の大学を、画面の選び（UNIVS）の 1 つずつにそろえたとき（幼稚園〜高校・自宅外は入力のまま。D1864）
+  var LIMIT_UNIVS = UNIVS;
   function kidLimits(d, ctx) {
     if (!d.kids.length) return [];
     return LIMIT_UNIVS.map(function (u) {
@@ -389,11 +389,12 @@
     scen.forEach(function (s) { s.summary = summarize(s.rows, d); });
     var lim = housingLimit(d, ctx.ctx);
     var limitRows = lim.amount === null ? null : simulate(withHousing(d, lim.amount), ctx.ctx);
+    var lim10 = housingLimit(d, ctx.ctx, { expenseMul: 1.1 });
     return {
       ready: true, input: d, ctx: ctx.ctx, scenarios: scen,
       limit: {
         current: housingAmount(d), amount: lim.amount, capped: lim.capped, zero: lim.zero,
-        rows: limitRows, summary: limitRows ? summarize(limitRows, d) : null,
+        rows: limitRows, summary: limitRows ? summarize(limitRows, d) : null, exp10: lim10,
         kids: kidLimits(d, ctx.ctx),
       },
       takeHome: ctx.takeHome, pension: ctx.pension,
