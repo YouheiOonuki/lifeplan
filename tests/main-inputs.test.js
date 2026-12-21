@@ -41,3 +41,11 @@ test('頭の文は、何を入れると何が出るかの 1 文だけ。保存�
   const box = html.slice(html.indexOf('id="file-box"'), html.indexOf('</details>', html.indexOf('id="file-box"')));
   assert.match(box, /外部には送信されません/);
 });
+
+test('上端のバーは見出しの下に場所を取る（開いた時点で h1 に重ならない）', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+  assert.match(html, /<\/header>\s*<div class="fixed-bar fixbar-inflow is-off" id="fixbar" role="status">/);
+  assert.match(css, /\.fixed-bar\.fixbar-inflow \{ position: sticky; \}/);
+  assert.match(css, /\.fixed-bar\.fixbar-inflow\.is-off \{ visibility: hidden; \}/);
+});
