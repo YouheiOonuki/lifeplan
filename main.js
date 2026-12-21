@@ -113,11 +113,30 @@
         '<label class="check"><input type="checkbox" id="k-a' + i + '" data-k="' + i + '" data-f="away"' + (o.away ? ' checked' : '') + '> 大学は自宅の外から通う（仕送り）</label></fieldset>';
     }).join('');
     $('kid-none').hidden = births.length > 0;
+    kidsUniv(births.length);
   }
+  // 生まれた年の欄の隣の選び: 子全員の大学を 1 回で替える（Q-2204）。子ごとに違う間は「子ごと」を出す。子がいない間は押せない
+  function kidsUniv(n) {
+    var sel = $('kids-univ'), us = kidOpts.slice(0, n).map(function (o) { return o.univ; });
+    var mix = us.some(function (u) { return u !== us[0]; });
+    sel.disabled = n === 0;
+    sel.querySelector('option[value="mix"]').hidden = !mix;
+    sel.value = n === 0 ? 'none' : mix ? 'mix' : us[0];
+  }
+  $('kids-univ').addEventListener('change', function (e) {
+    e.stopPropagation();   // 下の form の change で二度計算しない
+    var n = parseKids(val('kids')).length, v = this.value;
+    if (!UNIV_L[v]) return;
+    for (var i = 0; i < n; i++) (kidOpts[i] || (kidOpts[i] = { school: 'pub', univ: 'none', away: false })).univ = v;
+    fromShare = false;
+    renderKidRows();
+    schedule();
+  });
   $('kid-rows').addEventListener('change', function (e) {
     var t = e.target, i = Number(t.getAttribute('data-k')), f = t.getAttribute('data-f');
     if (!f || !kidOpts[i]) return;
     kidOpts[i][f] = f === 'away' ? t.checked : t.value;
+    if (f === 'univ') kidsUniv(parseKids(val('kids')).length);
     schedule();
   });
 
@@ -154,6 +173,7 @@
     var sp = radio('spouse') === 'yes', own = radio('house') === 'own';
     $('f-spouse-income').hidden = !sp; $('f-spouse-age').hidden = !sp;
     $('f-rent').hidden = own; $('f-own').hidden = !own;
+    $('opt-house').hidden = own;   // 更新料は賃貸だけ
   }
 
   // --- 表示 ---
@@ -383,6 +403,8 @@
     $('lim-kpis').hidden = !ok || res.limit.amount === null;
     $('kid-lim-box').hidden = !ok || !res.limit.kids.length;
     $('csv').disabled = $('print').disabled = !ok;
+    // 持ち家で固定資産税と修繕が空の間は、答えがそれを含まない額であることを数字の下に出す（Q-2204）
+    $('result-tag').hidden = !ok || res.input.housing.type !== 'own' || String(val('own-cost')).trim() !== '';
     if (!ok) {
       $('result').textContent = '—';
       $('result-sub').textContent = depsOk ? '4 項目を入れると出ます。' : '制度の計算の部品を読み込めませんでした。ページを開き直してください。';
@@ -453,7 +475,7 @@
       'opt-work': d.retireAge + ' 歳で退職' + (d.severance ? '・退職金 ' + d.severance + ' 万円' : '') + '・年金は' + (d.pension.self === null ? '概算' : '入力') + (d.pension.start !== 65 ? '（' + d.pension.start + ' 歳から）' : ''),
       'opt-family': kids,
       'opt-living': (d.living === null ? '家計調査の平均' : '生活費 月 ' + d.living + ' 万円') + (d.car ? '・車' : '') + (d.insurance ? '・保険' : '') + (d.kaigo.amount ? '・介護' : ''),
-      'opt-house': d.housing.type === 'rent' ? '更新料 ' + d.housing.renewal + ' か月' : '固定資産税と修繕 ' + (d.housing.ownCost || 0) + ' 万円',
+      'opt-house': d.housing.renewal + ' か月',
       'opt-special': d.specials.length ? d.specials.length + ' 件' : 'なし',
     });
   }

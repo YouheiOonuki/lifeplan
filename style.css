@@ -172,6 +172,16 @@ details.card.opt[open] > summary { border-bottom: 1px solid var(--border); margi
    ライフプラン 簡易シミュレーション 固有（入力の 2 列・結果の 3 つの数字・グラフ・表・印刷 A4 2 枚）
    =========================== */
 .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); column-gap: var(--sp-4); }
+/* 子の生まれた年の欄と、全員の進路の選び（Q-2204）。390 幅でも横に並べ、高さを足さない */
+.kids-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-3); max-width: 32rem; }
+.field .kids-row input, .field .kids-row select { max-width: none; }
+/* 持ち家: 返済と残りの年数を横に、固定資産税と修繕をその下に（Q-2204） */
+.own-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-3); align-items: end; max-width: 32rem; }
+.own-grid .field input { max-width: none; }
+.own-grid .own-cost { grid-column: 1 / -1; }
+.own-grid .own-cost input { max-width: calc(50% - var(--sp-3) / 2); }
+/* 答えの数字のすぐ下の 1 行（持ち家で固定資産税と修繕が空の間。Q-2204） */
+.result-tag { display: inline-block; font-size: var(--fs-s); font-weight: 700; color: var(--text); border: 1px solid var(--input-border); border-radius: var(--radius); padding: 0 var(--sp-2); margin: var(--sp-1) 0; }
 .flabel { display: block; font-weight: 700; font-size: var(--fs-m); margin-bottom: var(--sp-1); }
 .seg { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .seg label, label.check { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); padding: 0 var(--sp-3); border: 1px solid var(--input-border); border-radius: var(--radius); background: var(--card); cursor: pointer; font-weight: 400; }
