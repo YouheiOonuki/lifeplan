@@ -34,3 +34,18 @@ test('子の進路（全員）の選びは生まれた年の欄の隣。選べ�
   const univ = /var UNIV_L = \{([^}]*)\}/.exec(mainJs)[1];
   assert.deepEqual(vals, [...univ.matchAll(/(\w+):/g)].map((m) => m[1]));
 });
+
+test('頭の文は、何を入れると何が出るかの 1 文だけ。保存と送信の事は「入力の保存・書き出し」に在る（Q-2231）', () => {
+  const sub = /<p class="subtitle">([^<]*)<\/p>/.exec(html)[1];
+  assert.equal(sub, '年齢・年収・家族・住まいを入れると、100 歳まで貯蓄が 0 を切らない家賃・返済の月額の上限が出ます。');
+  const box = html.slice(html.indexOf('id="file-box"'), html.indexOf('</details>', html.indexOf('id="file-box"')));
+  assert.match(box, /外部には送信されません/);
+});
+
+test('上端のバーは見出しの下に場所を取る（開いた時点で h1 に重ならない）', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+  assert.match(html, /<\/header>\s*<div class="fixed-bar fixbar-inflow is-off" id="fixbar" role="status">/);
+  assert.match(css, /\.fixed-bar\.fixbar-inflow \{ position: sticky; \}/);
+  assert.match(css, /\.fixed-bar\.fixbar-inflow\.is-off \{ visibility: hidden; \}/);
+});
