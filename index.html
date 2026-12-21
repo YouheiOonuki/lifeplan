@@ -83,7 +83,17 @@
         <div class="field">
           <label for="kids">子の生まれた年（西暦）</label>
           <p class="hint" id="kids-hint">2 人以上は「、」で区切る。いなければ空欄</p>
-          <input type="text" id="kids" inputmode="numeric" placeholder="例：2020、2023" aria-describedby="kids-hint">
+          <div class="kids-row">
+            <input type="text" id="kids" inputmode="numeric" placeholder="例：2020、2023" aria-describedby="kids-hint">
+            <label for="kids-univ" class="visually-hidden">子の進路（全員）</label>
+            <select id="kids-univ" disabled>
+              <option value="none">高校まで</option>
+              <option value="kokuritsu">国立大学</option>
+              <option value="bun">私立文系</option>
+              <option value="ri">私立理系</option>
+              <option value="mix" disabled hidden>子ごと</option>
+            </select>
+          </div>
         </div>
         <div class="field">
           <span class="flabel" id="l-house">住まい</span>
@@ -96,7 +106,7 @@
           <label for="rent">家賃（月・万円）</label>
           <input type="number" id="rent" inputmode="decimal" min="0" step="0.1" placeholder="例：12">
         </div>
-        <div class="row2" id="f-own" hidden>
+        <div class="own-grid" id="f-own" hidden>
           <div class="field">
             <label for="loan">ローンの返済（月・万円）</label>
             <input type="number" id="loan" inputmode="decimal" min="0" step="0.1" placeholder="例：9">
@@ -105,6 +115,10 @@
             <label for="loan-years">残りの年数</label>
             <input type="number" id="loan-years" inputmode="numeric" min="0" max="50" placeholder="例：25">
           </div>
+          <div class="field own-cost">
+            <label for="own-cost">固定資産税と修繕（年・万円）</label>
+            <input type="number" id="own-cost" inputmode="decimal" min="0" step="0.1">
+          </div>
         </div>
       </fieldset>
 
@@ -112,6 +126,7 @@
         <h2 id="h-result">結果</h2>
         <div id="result-main" aria-live="polite">
           <p class="result-num" id="result">—</p>
+          <p class="result-tag" id="result-tag" hidden>固定資産税と修繕を含まない額</p>
           <p class="result-sub" id="result-sub">4 項目を入れると出ます。</p>
         </div>
         <div class="kpis kpis-2" id="lim-kpis" hidden>
@@ -264,16 +279,10 @@
         </details>
 
         <details class="card opt" id="opt-house">
-          <summary>更新料・固定資産税と修繕: <span class="opt-state">更新料 1 か月</span></summary>
-          <div class="row2">
-            <div class="field">
-              <label for="renewal">更新料（2 年ごと・家賃の何か月分）</label>
-              <input type="number" id="renewal" inputmode="decimal" min="0" max="12" step="0.5" placeholder="1">
-            </div>
-            <div class="field">
-              <label for="own-cost">固定資産税と修繕（年・万円）</label>
-              <input type="number" id="own-cost" inputmode="decimal" min="0" step="0.1" placeholder="0">
-            </div>
+          <summary>更新料: <span class="opt-state">1 か月</span></summary>
+          <div class="field">
+            <label for="renewal">更新料（2 年ごと・家賃の何か月分）</label>
+            <input type="number" id="renewal" inputmode="decimal" min="0" max="12" step="0.5" placeholder="1">
           </div>
         </details>
 
