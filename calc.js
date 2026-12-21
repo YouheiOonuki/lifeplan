@@ -257,11 +257,12 @@
    * @param d   normalizeInput の結果
    * @param ctx { year, takeHomeSelf, takeHomeSpouse, pensionSelf, pensionSpouse, netRateSelf, netRateSpouse }
    *            pension* は受け取り始めた年からの年額（円、増減の率を掛けたあと）
-   * @param sc  { expenseMul: 1, rate: 利回り（%） }
+   * @param sc  { expenseMul: 1, housingMul: 住まいの額（家賃・更新料・返済）に掛ける倍率（既定は expenseMul）, rate: 利回り（%） }
    */
   function simulate(d, ctx, sc) {
     sc = sc || {};
     var mul = sc.expenseMul || 1;
+    var hmul = sc.housingMul !== undefined ? sc.housingMul : mul;
     var r = (sc.rate !== undefined ? sc.rate : d.rate) / 100;
     var infl = d.inflation / 100, raise = d.raise / 100;
     var y0 = ctx.year;
@@ -271,7 +272,7 @@
     var years = Math.max(0, d.endAge - d.age);
     for (var t = 0; t <= years; t++) {
       var year = y0 + t, age = d.age + t, spAge = spAge0 === null ? null : spAge0 + t;
-      var f = Math.pow(1 + infl, t);   // 物価の倍率。支出（持ち家の返済のほか）と、給料・年金に掛ける（D1864）
+      var f = Math.pow(1 + infl, t);   // 物価の倍率。支出（持ち家の返済のほか）と、給料・年金・退職金に掛ける（D1864・D1872）
       var grow = Math.pow(1 + raise, t);
       // 収入
       var work = 0, pension = 0, other = 0;
@@ -279,7 +280,7 @@
       if (spAge !== null && spAge < d.retireAge) work += Math.round(yen(d.spouse.income) * grow * f * ctx.takeHomeSpouse);
       if (age >= d.pension.start) pension += Math.round(ctx.pensionSelf * f * ctx.netRateSelf);
       if (spAge !== null && spAge >= d.pension.start) pension += Math.round(ctx.pensionSpouse * f * ctx.netRateSpouse);
-      if (age === d.retireAge) other += yen(d.severance);
+      if (age === d.retireAge) other += Math.round(yen(d.severance) * f);
       var income = work + pension + other;
       // 支出
       var kidsHome = d.kids.filter(function (c) { var a = year - c.birth; return a >= 0 && a <= 17; });
@@ -287,9 +288,9 @@
       var living = d.living !== null ? yen(d.living) * 12 : livingMonthly(persons, age) * 12;
       var housing = 0, h = d.housing;
       if (h.type === 'rent') {
-        housing = yen(h.rent) * 12 + (t % 2 === 1 ? Math.round(yen(h.rent) * h.renewal) : 0);
+        housing = (yen(h.rent) * 12 + (t % 2 === 1 ? Math.round(yen(h.rent) * h.renewal) : 0)) * hmul;   // 家賃と更新料は住まいの額
       } else {
-        housing = yen(h.ownCost);
+        housing = yen(h.ownCost) * mul;   // 固定資産税と修繕はほかの支出と同じ
       }
       var edu = 0;
       d.kids.forEach(function (c) { edu += educationYear(c, year - c.birth); });
@@ -304,9 +305,9 @@
       d.specials.forEach(function (s) { if (s.year === year) special += yen(s.amount); });
       var other2 = yen(d.car) + yen(d.insurance) + kaigo + special;
       var parts = {
-        living: Math.round(living * f * mul), housing: Math.round(housing * f * mul), edu: Math.round(edu * f * mul),
+        living: Math.round(living * f * mul), housing: Math.round(housing * f), edu: Math.round(edu * f * mul),
         medical: Math.round(medical * f * mul), other: Math.round(other2 * f * mul),
-        loan: h.type === 'own' && t < h.loanYears ? Math.round(yen(h.loan) * 12 * mul) : 0,   // ローンは決まった額なので物価を掛けない
+        loan: h.type === 'own' && t < h.loanYears ? Math.round(yen(h.loan) * 12 * hmul) : 0,   // ローンは決まった額なので物価を掛けない
       };
       var expense = parts.living + parts.housing + parts.edu + parts.medical + parts.other + parts.loan;
       var start = balance;
@@ -389,7 +390,7 @@
     scen.forEach(function (s) { s.summary = summarize(s.rows, d); });
     var lim = housingLimit(d, ctx.ctx);
     var limitRows = lim.amount === null ? null : simulate(withHousing(d, lim.amount), ctx.ctx);
-    var lim10 = housingLimit(d, ctx.ctx, { expenseMul: 1.1 });
+    var lim10 = housingLimit(d, ctx.ctx, { expenseMul: 1.1, housingMul: 1 });   // ほかの支出が 1 割多い時に住まいに出せる額（住まいの額には掛けない。D1872）
     return {
       ready: true, input: d, ctx: ctx.ctx, scenarios: scen,
       limit: {
