@@ -275,3 +275,54 @@ test('画面: 広告は meta だけ（script なし）、使い方ページは s
   assert.match(index, /data-reset-storage="lifeplan_"/);
   assert.match(index, /reset-storage\.js/);
 });
+
+// ---------- 住まいに出せる月の額の上限（Q-2213。企画書 73 の 5.1） ----------
+// 原点の世帯: 38 歳・年収 600 万・配偶者 300 万・子 2020 年と 2023 年生まれ・賃貸 月 12 万
+const GENTEN = (extra) => Object.assign({ age: 38, income: 600, spouse: { has: true, income: 300 }, kids: [{ birth: 2020 }, { birth: 2023 }], housing: { type: 'rent', rent: 12 } }, extra);
+const negAt = (raw, ctx, amount) => {
+  const d = Calc.normalizeInput(raw, Y);
+  return Calc.summarize(Calc.simulate(Calc.withHousing(d, amount), ctx), d).negAge;
+};
+
+test('上限: その額で 100 歳の年末まで 0 を切らず、0.1 万円・1 万円上げると切る（賃貸・持ち家・子の進路ごと）', needSeido, () => {
+  const cases = [GENTEN(), GENTEN({ housing: { type: 'own', loan: 11, loanYears: 35 } }), GENTEN({ housing: { type: 'rent', rent: 25 } }), GENTEN({ savings: 500, rate: 1 })];
+  for (const raw of cases) {
+    const r = Calc.run(raw, deps(), Y);
+    const L = r.limit;
+    assert.ok(L.amount > 0 && !L.capped, JSON.stringify(raw.housing));
+    assert.equal(negAt(raw, r.ctx, L.amount), null);
+    assert.notEqual(negAt(raw, r.ctx, Math.round((L.amount + 0.1) * 10) / 10), null);
+    assert.notEqual(negAt(raw, r.ctx, L.amount + 1), null);
+    // 上限の線は、上限の額で計算した残高
+    assert.equal(L.summary.negAge, null);
+    assert.equal(L.rows.length, r.scenarios[0].rows.length);
+    // 子の進路ごと: 大学なし ≥ 国立 ≥ 私立（文系）。それぞれ同じ性質
+    assert.deepEqual(L.kids.map((k) => k.univ), ['none', 'kokuritsu', 'bun']);
+    for (const k of L.kids) {
+      const raw2 = Object.assign({}, raw, { kids: raw.kids.map((c) => Object.assign({}, c, { univ: k.univ })) });
+      assert.equal(negAt(raw2, r.ctx, k.limit.amount), null);
+      assert.notEqual(negAt(raw2, r.ctx, Math.round((k.limit.amount + 0.1) * 10) / 10), null);
+    }
+    assert.ok(L.kids[0].limit.amount >= L.kids[1].limit.amount && L.kids[1].limit.amount >= L.kids[2].limit.amount);
+  }
+});
+
+test('上限: 原点の世帯は 月 13.5 万円（今の 12 万円との差 1.5 万円）', needSeido, () => {
+  const L = Calc.run(GENTEN(), deps(), Y).limit;
+  assert.equal(L.current, 12);
+  assert.equal(L.amount, 13.5);
+});
+
+test('上限: 住まいの額が 0 でも 0 を切る世帯は上限を出さず、何歳で切るかを返す', needSeido, () => {
+  const L = Calc.run({ age: 60, income: 0, housing: { type: 'rent', rent: 5 } }, deps(), Y).limit;
+  assert.equal(L.amount, null);
+  assert.equal(L.rows, null);
+  assert.equal(typeof L.zero.negAge, 'number');
+});
+
+test('上限: 探す上（1,000 万円）でも 0 を切らなければ capped', () => {
+  const d = Calc.normalizeInput(zeroInput({ savings: 1000, housing: { type: 'own', loan: 5, loanYears: 0 } }), Y);
+  const L = Calc.housingLimit(d, ZERO_CTX);
+  assert.equal(L.capped, true);
+  assert.equal(L.amount, Calc.HOUSING_MAX);
+});

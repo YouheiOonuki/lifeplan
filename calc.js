@@ -334,12 +334,74 @@
     };
   }
 
+  // ---------- 住まいに出せる月の額の上限（Q-2213。企画書 73 の 5.1） ----------
+  // 住まいの額 ＝ 賃貸は家賃、持ち家はローンの返済（月・万円。残りの年数は入力のまま）。
+  // 上限 ＝ 入力どおりの前提で、何歳まで見るか（既定 100 歳）の年末まで残高が 0 を切らない一番高い額。
+  // 額を上げると毎年の支出だけが増え残高は下がる一方なので、0 を切るかどうかは額について単調 → 二分探索で求める。
+  // 刻みは入力の刻み（RANGE.manDecimals 桁。0.1 万円）、探す上は欄が受ける上限（1,000 万円）
+  var HOUSING_MAX = 1000;
+  function housingAmount(d) { return d.housing.type === 'rent' ? d.housing.rent : d.housing.loan; }
+  function withHousing(d, amount) {
+    var h = Object.assign({}, d.housing);
+    if (h.type === 'rent') h.rent = amount; else h.loan = amount;
+    return Object.assign({}, d, { housing: h });
+  }
+  function holds(d, ctx, amount) { return summarize(simulate(withHousing(d, amount), ctx), d).negAge === null; }
+
+  /** @returns { amount: 上限（万円。0 でも切るなら null）, capped: 探す上でも切らない, zero: 額 0 の筋書きの summary } */
+  function housingLimit(d, ctx) {
+    var unit = Math.pow(10, R.manDecimals);   // 1 万円あたりの刻みの数
+    var amt = function (n) { return n / unit; };
+    var zeroRows = simulate(withHousing(d, 0), ctx);
+    var zero = summarize(zeroRows, d);
+    if (zero.negAge !== null) return { amount: null, capped: false, zero: zero };
+    var top = HOUSING_MAX * unit;
+    if (holds(d, ctx, amt(top))) return { amount: HOUSING_MAX, capped: true, zero: zero };
+    var lo = 0, hi = unit;   // lo は切らない、hi は切る（になるまで倍にする）
+    while (hi < top && holds(d, ctx, amt(hi))) { lo = hi; hi = Math.min(top, hi * 2); }
+    while (hi - lo > 1) {
+      var mid = Math.floor((lo + hi) / 2);
+      if (holds(d, ctx, amt(mid))) lo = mid; else hi = mid;
+    }
+    return { amount: amt(lo), capped: false, zero: zero };
+  }
+
+  // 子の進路ごとの上限: すべての子を「大学なし」「国立大学」「私立大学（文系）」にしたとき（幼稚園〜高校・自宅外は入力のまま）
+  var LIMIT_UNIVS = ['none', 'kokuritsu', 'bun'];
+  function kidLimits(d, ctx) {
+    if (!d.kids.length) return [];
+    return LIMIT_UNIVS.map(function (u) {
+      var dk = Object.assign({}, d, { kids: d.kids.map(function (c) { return Object.assign({}, c, { univ: u }); }) });
+      return { univ: u, limit: housingLimit(dk, ctx) };
+    });
+  }
+
   // ---------- 入力 → 3 つの筋書き ----------
   /** seido-keisan の部品で率を求め、入力どおり／支出 +10%／利回り 0 を計算する */
   function run(raw, deps, thisYear) {
     var year = thisYear || new Date().getFullYear();
     var d = normalizeInput(raw, year);
     if (!ready(d)) return { ready: false, input: d };
+    var ctx = prepare(d, deps, year);
+    var scen = [{ key: 'base', label: '入力どおり', rows: simulate(d, ctx.ctx) }];
+    scen.push({ key: 'exp10', label: '支出 +10%', rows: simulate(d, ctx.ctx, { expenseMul: 1.1 }) });
+    if (d.rate !== 0) scen.push({ key: 'rate0', label: '利回り 0%', rows: simulate(d, ctx.ctx, { rate: 0 }) });
+    scen.forEach(function (s) { s.summary = summarize(s.rows, d); });
+    var lim = housingLimit(d, ctx.ctx);
+    var limitRows = lim.amount === null ? null : simulate(withHousing(d, lim.amount), ctx.ctx);
+    return {
+      ready: true, input: d, ctx: ctx.ctx, scenarios: scen,
+      limit: {
+        current: housingAmount(d), amount: lim.amount, capped: lim.capped, zero: lim.zero,
+        rows: limitRows, summary: limitRows ? summarize(limitRows, d) : null,
+        kids: kidLimits(d, ctx.ctx),
+      },
+      takeHome: ctx.takeHome, pension: ctx.pension,
+    };
+  }
+
+  /** 率（手取り・年金）を seido-keisan の部品で 1 回だけ求める。住まいの額・子の大学には依らない */
+  function prepare(d, deps, year) {
     var kidsAt = { u16: 0, a16: 0, a19: 0 };
     d.kids.forEach(function (c) {
       var a = year - c.birth;   // 扶養の区分は 12 月 31 日の年齢（その年 − 生まれた年 − 1 〜 その年 − 生まれた年）。ここでは その年 − 生まれた年 で数える
@@ -362,12 +424,8 @@
       netRateSelf: d.pension.netRate !== null ? d.pension.netRate / 100 : nSelf.rate,
       netRateSpouse: d.pension.netRate !== null ? d.pension.netRate / 100 : nSp.rate,
     };
-    var scen = [{ key: 'base', label: '入力どおり', rows: simulate(d, ctx) }];
-    scen.push({ key: 'exp10', label: '支出 +10%', rows: simulate(d, ctx, { expenseMul: 1.1 }) });
-    if (d.rate !== 0) scen.push({ key: 'rate0', label: '利回り 0%', rows: simulate(d, ctx, { rate: 0 }) });
-    scen.forEach(function (s) { s.summary = summarize(s.rows, d); });
     return {
-      ready: true, input: d, ctx: ctx, scenarios: scen,
+      ctx: ctx,
       takeHome: { self: self, spouse: sp },
       pension: { self: estSelf, spouse: estSp, factor: factor, netSelf: nSelf, netSpouse: nSp },
     };
@@ -439,6 +497,7 @@
     stageOf: stageOf, educationYear: educationYear, pensionEstimate: pensionEstimate, startFactor: startFactor,
     nenkinShotoku: nenkinShotoku, pensionNet: pensionNet, takeHomeRate: takeHomeRate,
     simulate: simulate, summarize: summarize, run: run, toCsv: toCsv,
+    housingLimit: housingLimit, withHousing: withHousing, HOUSING_MAX: HOUSING_MAX, LIMIT_UNIVS: LIMIT_UNIVS,
     backupFileName: backupFileName, buildBackup: buildBackup, parseBackup: parseBackup,
   };
   if (isNode) module.exports = api;
