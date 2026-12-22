@@ -95,6 +95,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .field label { display: block; font-weight: 700; font-size: var(--fs-m); margin-bottom: var(--sp-1); }
 .field .hint { font-size: var(--fs-s); color: var(--muted); margin-bottom: var(--sp-2); }
 .field input[type="number"], .field input[type="text"], .field select { width: 100%; max-width: 16rem; padding: var(--sp-2); }
+.field #kubun { max-width: 18rem; }   /* 選んだ字がいちばん長い欄 */
 
 .btn { min-height: var(--tap); }
 
@@ -119,92 +120,21 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .footer-nav a:hover, .footer-nav a[aria-current="page"] { color: var(--accent); }
 
 
-/* ===========================
-   画面の骨組み（yorozu-plans の docs/SCREEN.md）
-   必須の入力（fieldset.req）→ 結果（#result-card）→ くわしく入れる（details.opt）、上端の固定バー、PC の 2 列
-   =========================== */
-fieldset.card { min-width: 0; }
-.req legend {
-  float: left; width: 100%;   /* legend を枠の上に載せず、h2 と同じ見た目で枠の中に置く */
-  font-size: var(--fs-l); line-height: var(--lh-tight); font-weight: 800; color: var(--text);
-  border-bottom: 1px solid var(--border); padding-bottom: var(--sp-2); margin-bottom: var(--sp-3);
-}
-.req legend + * { clear: both; }
-
-/* 結果: 大きな数字 1 つ＋ 1 行。内訳は details.rels */
-#result-card { scroll-margin-top: 56px; }   /* 固定バー（44px）で見出しが隠れないように */
-#result-card:focus { outline: none; }
-.result-num { color: var(--accent); line-height: 1.3; }
-.result-sub { font-size: var(--fs-s); color: var(--muted); }
-details.rels > summary { cursor: pointer; padding: var(--sp-2) 0; list-style: none; color: var(--accent); font-size: var(--fs-m); }
-details.rels > summary::-webkit-details-marker { display: none; }
-details.rels > summary::before { content: '▸'; margin-right: var(--sp-2); }
-details.rels[open] > summary::before { content: '▾'; }
-details.rels + details.rels { margin-top: var(--sp-2); }   /* 閉じて並ぶ 2 つの summary の間を 8 px（Q-590） */
-
-/* くわしく入れる（1 グループ 1 つの details）。summary の .opt-state に今の状態を出す（screen.js の detailsSummary） */
-details.card.opt { padding: 0 var(--sp-4); margin-bottom: var(--sp-3); }
-details.card.opt > summary { display: block; padding: var(--sp-3) 0; color: var(--accent); font-size: var(--fs-m); list-style: none; }
-details.card.opt > summary::-webkit-details-marker { display: none; }
-details.card.opt > summary::before { content: '▸'; margin-right: var(--sp-2); }
-details.card.opt[open] > summary::before { content: '▾'; }
-details.card.opt[open] { padding-bottom: var(--sp-3); }
-details.card.opt[open] > summary { border-bottom: 1px solid var(--border); margin-bottom: var(--sp-3); }
-.opt-state { color: var(--text); font-weight: 400; }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-3) 0; }
 
-/* 固定バー（SCREEN.md 0 章の 3・D59・D413）: 上端に 1 行、高さ 44px。下端は AdSense のアンカー広告が使う。
-   読み込み時は hidden（screen.js が出し入れする） */
-.fixed-bar { position: fixed; top: 0; bottom: auto; left: 0; right: 0; z-index: 50; height: 44px; padding: 0; border-top: 0; border-bottom: 0; box-shadow: inset 0 -2px 0 var(--accent); }   /* 下の線は影で描き、リンクを 44px のまま入れる（shaho-check Q-449 と同じ形。yorozu-plans QUEUE Q-533） */
-/* 開いた時点で見出しに重ならないよう、見出しの下に場所を取る（screen.js の fixbar-inflow） */
-.fixed-bar.fixbar-inflow { position: sticky; }
-.fixed-bar.fixbar-inflow.is-off { visibility: hidden; }
-.fixed-bar a { display: block; width: 100%; max-width: 720px; margin: 0 auto; padding: 0 var(--sp-4); height: 44px; line-height: 44px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; text-decoration: none; }
-.fixed-bar a:focus-visible { outline-offset: -4px; }   /* 共通の輪を内側に（上端で切れないように） */
-
-/* PC（960px 以上）: 入力を左・結果を右の 2 列（D371）。1 画面目に両方入る。結果が常に見えるので固定バーは出さない */
-@media (min-width: 960px) {
-  .fixed-bar { display: none !important; }
-  .layout-2col { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); column-gap: var(--sp-4); align-items: start; }
-  .layout-2col > *, .layout-2col > form > * { grid-column: 1; }
-  .layout-2col > form { display: contents; }
-  .layout-2col #result-card { grid-column: 2; grid-row: 1 / span 30; position: sticky; top: var(--sp-4); max-height: calc(100vh - 2rem); overflow-y: auto; }
-}
-
 /* ===========================
-   ライフプラン 簡易シミュレーション 固有（入力の 2 列・結果の 3 つの数字・グラフ・表・印刷 A4 2 枚）
+   ライフプラン 簡易シミュレーション 固有（入力の 2 列・グラフ・表・印刷 A4 2 枚）。答えの面・入力の行・畳みは skin-v3.css
    =========================== */
 .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); column-gap: var(--sp-4); }
-/* 子の生まれた年の欄と、全員の進路の選び（Q-2204）。390 幅でも横に並べ、高さを足さない */
-.kids-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-3); max-width: 32rem; }
-.field .kids-row input, .field .kids-row select { max-width: none; }
-/* 持ち家: 返済と残りの年数を横に、固定資産税と修繕をその下に（Q-2204） */
-.own-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-3); align-items: end; max-width: 32rem; }
-.own-grid .field input { max-width: none; }
-.own-grid .own-cost { grid-column: 1 / -1; }
-.own-grid .own-cost input { max-width: calc(50% - var(--sp-3) / 2); }
-/* 答えの数字のすぐ下の 1 行（持ち家で固定資産税と修繕が空の間。Q-2204） */
-.result-tag { display: inline-block; font-size: var(--fs-s); font-weight: 700; color: var(--text); border: 1px solid var(--input-border); border-radius: var(--radius); padding: 0 var(--sp-2); margin: var(--sp-1) 0; }
-.flabel { display: block; font-weight: 700; font-size: var(--fs-m); margin-bottom: var(--sp-1); }
 .seg { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .seg label, label.check { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); padding: 0 var(--sp-3); border: 1px solid var(--input-border); border-radius: var(--radius); background: var(--card); cursor: pointer; font-weight: 400; }
 .seg label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
 label.check { border: none; padding: 0; background: none; }
 .opts .hint, details.opt .hint { font-size: var(--fs-s); color: var(--muted); margin: 0 0 var(--sp-3); }
-fieldset.kid { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3) var(--sp-3); margin: 0 0 var(--sp-3); min-width: 0; }
-fieldset.kid legend { font-weight: 700; padding: 0 var(--sp-1); }
+fieldset.kid { border: 0; padding: 0 0 var(--sp-3); margin: 0; min-width: 0; }
+fieldset.kid legend { font-weight: 700; padding: 0 0 var(--sp-1); }
 .special { align-items: end; grid-template-columns: 1fr 1fr auto; }
 .special .sp-del { min-height: var(--tap); margin-bottom: var(--sp-4); }
-
-.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-3) 0; }
-.kpis-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.premises { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.premises a { display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--fs-s); }
-@media (max-width: 480px) { .premises { grid-template-columns: minmax(0, 1fr); } }
-.kpi { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); background: var(--bg); }
-.kpi-l { display: block; font-size: var(--fs-s); color: var(--muted); }
-.kpi-v { display: block; font-size: var(--fs-l); font-weight: 700; }
-@media (max-width: 480px) { .kpi { padding: var(--sp-2); } .kpi-v { font-size: var(--fs-m); } }
 
 .chart { margin: var(--sp-3) 0; }
 .chart-svg { width: 100%; height: auto; display: block; }
@@ -242,10 +172,20 @@ fieldset.kid legend { font-weight: 700; padding: 0 var(--sp-1); }
 
 .table-wrap { overflow-x: auto; }
 table.scen, table.years { width: 100%; border-collapse: collapse; font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
-table.scen caption { text-align: left; font-weight: 700; color: var(--text); padding: var(--sp-1) 0; }
 table.scen th, table.scen td, table.years th, table.years td { border-bottom: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); text-align: right; white-space: nowrap; }
 table.scen th[scope="row"], table.scen thead th:first-child { text-align: left; }
 table.years tfoot td { text-align: left; color: var(--muted); border: none; }
+:is(table.scen, table.years) :is(th, td):first-child { padding-left: 0; }
+:is(table.scen, table.years) :is(th, td):last-child { padding-right: 0; }
+table.scen th[scope="row"] { white-space: normal; word-break: keep-all; }
+/* 項目名と 3 つの値の表: 狭い幅では項目名を上の行に出し、3 つの値を横に送らずに並べる（loan-sim の .tbl.fit と同じ形） */
+@media (max-width: 480px) {
+  table.fit, table.fit :where(thead, tbody) { display: block; }
+  table.fit tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
+  table.fit thead th:first-child { display: none; }
+  table.fit tbody th { grid-column: 1 / -1; padding-bottom: 0; }
+  table.fit.scen :is(th, td) { border-bottom: 0; }
+}
 .neg, tr.neg td { color: var(--error); font-weight: 700; }
 table.src { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
 table.src th, table.src td { border-bottom: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); vertical-align: top; text-align: left; }
@@ -259,21 +199,21 @@ table.src td:nth-child(2) { font-variant-numeric: tabular-nums; }
    上の画面の規則（表の字の大きさ・余白）より後ろに置く（前に置くと画面の規則が勝って、表が 3〜4 枚に延びた。Q-369） */
 @media print {
   @page { size: A4; margin: 12mm; }
-  .fixed-bar, .no-print { display: none !important; }
-  /* 印刷では折りたたみの中も出す（途中の計算・入れた値を紙に残す） */
+  .no-print { display: none !important; }
+  /* 印刷では折りたたみの中も出す（途中の計算・年ごとの表を紙に残す） */
   main details::details-content { content-visibility: visible; display: block; }
+  html .v3-in, .opts, .v3-opt > summary { display: none !important; }   /* 入れた値は「前提」の一覧の 1 行目に在る */
   main details > summary::before { content: none; }
-  .layout-2col { display: block; }
-  .layout-2col #result-card { position: static; max-height: none; overflow: visible; }
-  body { background: #fff; color: #000; }
-  .app-footer, .opts, fieldset.req, details.rels > summary { display: none !important; }
-  .card { border: 1px solid #999; }
-  #result-card { break-inside: auto; }
+  .app-main { max-width: none; padding: 0; }   /* 使い方の頁 */
+  .app-footer { display: none; }
+  html .v3-tool .v3-sec { margin-top: 5mm; }
+  html .v3-tool h2 { font-size: 13pt; margin-bottom: 1mm; }
   #chart-box { break-inside: avoid; }
-  .chart-svg { max-height: 85mm; width: auto; max-width: 100%; margin: 0 auto; }
-  .app-header { padding: 0 0 4mm; }
-  .app-main { max-width: none; padding: 0; }
-  #year-box { break-before: page; }
+  .chart-svg { max-height: 60mm; width: auto; max-width: 100%; margin: 0 auto; }
+  html .v3-opts { border-bottom: 0; }
+  html .v3-opt { border-top: 0; padding-bottom: 0; }
+  .v3-end { break-before: avoid; }
+  #year-box { break-inside: avoid; margin-top: 4mm; }
   #year-box .table-wrap { overflow: visible; columns: 2; column-gap: 6mm; }
   table.years { font-size: 7pt; line-height: 1.15; }
   table.years th, table.years td { padding: 0 1.5mm; }
@@ -281,4 +221,43 @@ table.src td:nth-child(2) { font-variant-numeric: tabular-nums; }
   #basis { font-size: 8pt; }
   .chart-svg .tick { font-size: 11px; }
   .chart-svg .retire-line { display: none; }
+}
+
+/* ===========================
+   v3 の皮（skin-v3.css）に無い、この頁の行（同じ規則がほかの頁にも要る時は皮へ上げる）
+   =========================== */
+/* 2 つから選ぶ欄: 名前の右に、数字の箱と右の線を揃えて */
+.v3-f > .flabel { font-size: 18px; font-weight: 700; }
+.v3-f .seg { flex-wrap: nowrap; }
+.v3-f .seg label { min-height: 48px; white-space: nowrap; font-size: 17px; border: 2px solid var(--input-border); }
+.v3-f .seg label:has(input:checked) { border-color: var(--field-ink); }
+.v3-f .seg input { width: 1.25rem; height: 1.25rem; accent-color: var(--field-ink); }
+.v3-f.is-seg .v3-v { align-items: center; }
+/* 字の欄（生まれた年）: 選ぶ欄と同じ箱 */
+html .v3-v.is-sel input[type="text"] { flex: 1; min-width: 0; height: 56px; font-size: 22px; font-weight: 700; border: 2px solid var(--input-border); border-radius: var(--radius); padding: 0 12px; background: var(--bg); }
+html .v3-v:is(.is-sel, .is-short) i { min-width: 3.4em; text-align: left; }
+#f-own > .v3-f:first-child { border-top: 1px solid var(--border); }
+#result-tag { margin-bottom: 8px; }
+.v3-sec > h2 > span { display: inline-block; }
+/* 条件の行と「何の額か」を別の行に。額は途中で折らない */
+.v3-lead > #r-lead { display: block; }
+.v3-out .v3-rows dd { white-space: nowrap; }   /* 数字を単位の前で折らない */
+.v3-out .v3-second b { white-space: nowrap; }
+.v3-second > span { display: inline-block; }
+@media (max-width: 800px) {
+  html .v3-out .v3-second { margin-bottom: 4px; }
+  html .v3-out .v3-rows { margin-top: 8px; }
+  html .v3-v.is-sel input[type="text"] { height: 48px; font-size: 20px; }
+}
+@media (max-width: 400px) {
+  table.years { font-size: 13px; }
+  table.years :is(th, td) { padding-left: 2px; padding-right: 2px; }
+}
+@media (max-width: 374px) {
+  .v3-f > .flabel { font-size: 16px; }
+  html .v3-in .v3-v input[type="number"] { width: 104px; padding: 0 6px; font-size: 22px; }   /* 名を 2 行までに収める */
+  table.scen { font-size: 14px; }
+  table.years { font-size: 11.5px; }
+  table.years :is(th, td) { padding-left: 1px; padding-right: 1px; }
+  .v3-f.is-seg > :is(.flabel, .v3-v) { grid-column: 1 / -1; }
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-field="kakei">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,7 +18,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#eef0f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#15191d" media="(prefers-color-scheme: dark)">
 
   <script type="application/ld+json">
@@ -42,281 +42,305 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./skin-v3.css">
+  <!-- 答えの面は main.js で描くので、描き終わるまで本体を見えなくしてレイアウトのずれ（CLS）を防ぐ。3 秒たったら必ず見せる -->
+  <script>document.documentElement.classList.add('js-loading');setTimeout(function(){document.documentElement.classList.remove('js-loading');},3000);</script>
 </head>
 <body>
 
-  <header class="app-header">
-    <h1>ライフプラン 簡易シミュレーション</h1>
-    <p class="subtitle">年齢・年収・家族・住まいを入れると、100 歳まで貯蓄が 0 を切らない家賃・返済の月額の上限が出ます。</p>
+  <header class="v3-head">
+    <a class="v3-logo" href="../">yorozu-craft</a>
+    <div class="yt-search" role="search" data-base="/" data-lazy>
+      <label for="yt-q" class="visually-hidden">何に困っていますか</label>
+      <div class="yt-row"><input id="yt-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="yt-q-list" autocomplete="off" enterkeyhint="go" placeholder="親の医療費が高い、年末調整"><button type="button" class="yt-go">探す</button></div>
+      <ul id="yt-q-list" role="listbox" aria-label="道具の候補" hidden></ul>
+      <p class="yt-status visually-hidden" aria-live="polite"></p>
+      <p class="yt-empty" hidden>見つかりません。<a href="/all/">すべての道具を見る</a></p>
+    </div>
+    <a class="v3-lang" href="../en/" lang="en" hreflang="en">English</a>
   </header>
 
-  <div class="fixed-bar fixbar-inflow is-off" id="fixbar" role="status">
-    <a href="#result-card"><span id="fixbar-text"></span> ▸ 結果へ</a>
+  <!-- 答えの数字が画面の外にある間、上端に出す 1 行（SCREEN.md 1.1「v3 の頁」）。読み込み時は無い（CLS を出さない） -->
+  <div class="fixed-bar v3-pin" id="fixbar" role="status" hidden>
+    <a href="#result-card" id="fixbar-link"><span id="fixbar-text"></span></a>
   </div>
 
-  <main class="app-main layout-2col">
+  <main class="v3-tool">
     <form id="form" autocomplete="off" onsubmit="return false">
 
-      <fieldset class="card req">
-        <legend>あなたと家族・住まい</legend>
-        <div class="row2">
-          <div class="field">
-            <label for="age">あなたの年齢</label>
-            <input type="number" id="age" inputmode="numeric" min="15" max="99" placeholder="例：38">
-          </div>
-          <div class="field">
-            <label for="income">年収（額面・万円）</label>
-            <input type="number" id="income" inputmode="decimal" min="0" step="0.1" placeholder="例：600">
-          </div>
+      <!-- 1 画面目: 答えの面と、必須の入力（年齢・年収・住まい → 家族） -->
+      <section class="v3-first" aria-labelledby="h-tool">
+        <h1 id="h-tool"><span>ライフプラン</span> <span>簡易シミュレーション</span></h1>
+        <div class="v3-out" id="result-card" tabindex="-1">
+          <div class="v3-stick"><div class="v3-live" aria-live="polite">
+            <p class="v3-lead"><span class="v3-cond" id="r-cond"></span><span id="r-lead"></span></p>
+            <p class="v3-num" id="result-main"><span id="result">—</span><small>万円</small></p>
+            <p class="v3-say" id="r-say" role="alert" hidden></p>
+            <p class="v3-second" id="r-limit" hidden><span id="lim-pre"></span><span><b id="lim-amount"></b><span id="lim-post"></span></span></p>
+            <p id="result-tag" hidden>固定資産税と修繕を含まない額</p>
+            <!-- 上限が出ない時だけ: 答えを決めている前提の値。押すと、それを替える欄へ（Q-2334） -->
+            <p class="v3-second" id="premises" hidden><span class="v3-nb">1年目の<a href="#living">生活費 <span id="pre-living">—</span></a>と、</span><span class="v3-nb"><a href="#raise">昇給率 <span id="pre-raise">—</span></a>で見た年齢。</span></p>
+            <p class="v3-next" id="next" hidden><span>いちばん少なくなるのは、</span><span><span id="next-age"></span>の<b id="next-amount"></b>。</span></p>
+            <details class="v3-rows" id="rows">
+              <summary>内訳</summary>
+              <dl><dt id="k-diff-l" class="lim-row">今の額との差</dt><dd id="k-diff" class="lim-row">—</dd><dt class="lim-row">支出が1割多い時の上限</dt><dd id="k-lim10" class="lim-row">—</dd><dt>60歳の時の貯蓄</dt><dd id="k-60">—</dd><dt>教育費の合計</dt><dd id="k-edu">—</dd></dl>
+            </details>
+          </div></div>
         </div>
-        <div class="field">
-          <span class="flabel" id="l-spouse">配偶者</span>
-          <div class="seg" role="radiogroup" aria-labelledby="l-spouse">
-            <label><input type="radio" name="spouse" value="no" checked> なし</label>
-            <label><input type="radio" name="spouse" value="yes"> あり</label>
+        <fieldset class="v3-in" id="req">
+          <legend class="visually-hidden">あなたと住まい・家族</legend>
+          <div class="v3-f">
+            <label for="age">あなたの<wbr>年齢</label>
+            <span class="v3-v"><input type="number" id="age" inputmode="numeric" min="15" max="99" placeholder="例：38"><i>歳</i></span>
           </div>
-        </div>
-        <div class="field" id="f-spouse-income" hidden>
-          <label for="spouse-income">配偶者の年収（額面・万円）</label>
-          <input type="number" id="spouse-income" inputmode="decimal" min="0" step="0.1" placeholder="例：300">
-        </div>
-        <div class="field">
-          <label for="kids">子の生まれた年（西暦）</label>
-          <p class="hint" id="kids-hint">2 人以上は「、」で区切る。いなければ空欄</p>
-          <div class="kids-row">
-            <input type="text" id="kids" inputmode="numeric" placeholder="例：2020、2023" aria-describedby="kids-hint">
-            <label for="kids-univ" class="visually-hidden">子の進路（全員）</label>
-            <select id="kids-univ" disabled>
+          <div class="v3-f">
+            <label for="income">年収（額面）</label>
+            <span class="v3-v"><input type="number" id="income" inputmode="decimal" min="0" step="0.1" placeholder="例：600"><i>万円</i></span>
+            <input type="range" data-for="income" min="100" max="2000" step="10" aria-label="年収（額面）">
+          </div>
+          <div class="v3-f is-seg">
+            <span class="flabel" id="l-house">住まい</span>
+            <span class="v3-v"><span class="seg" id="house-seg" role="radiogroup" aria-labelledby="l-house">
+              <label><input type="radio" name="house" value="rent" checked> 賃貸</label>
+              <label><input type="radio" name="house" value="own"> 持ち家</label>
+            </span><i></i></span>
+          </div>
+          <div class="v3-f" id="f-rent">
+            <label for="rent">家賃（月）</label>
+            <span class="v3-v"><input type="number" id="rent" inputmode="decimal" min="0" step="0.1" placeholder="例：12"><i>万円</i></span>
+            <input type="range" data-for="rent" min="1" max="40" step="0.5" aria-label="家賃（月）">
+          </div>
+          <div id="f-own" hidden>
+            <div class="v3-f">
+              <label for="loan">ローンの<wbr>返済（月）</label>
+              <span class="v3-v"><input type="number" id="loan" inputmode="decimal" min="0" step="0.1" placeholder="例：9"><i>万円</i></span>
+              <input type="range" data-for="loan" min="0" max="40" step="0.5" aria-label="ローンの返済（月）">
+            </div>
+            <div class="v3-f">
+              <label for="loan-years">返済の<wbr>残りの年数</label>
+              <span class="v3-v"><input type="number" id="loan-years" inputmode="numeric" min="0" max="50" placeholder="例：25"><i>年</i></span>
+            </div>
+            <div class="v3-f">
+              <label for="own-cost">固定資産税と<wbr>修繕（年）</label>
+              <span class="v3-v"><input type="number" id="own-cost" inputmode="decimal" min="0" step="0.1"><i>万円</i></span>
+            </div>
+          </div>
+          <div class="v3-f is-seg">
+            <span class="flabel" id="l-spouse">配偶者</span>
+            <span class="v3-v"><span class="seg" id="spouse-seg" role="radiogroup" aria-labelledby="l-spouse">
+              <label><input type="radio" name="spouse" value="no" checked> なし</label>
+              <label><input type="radio" name="spouse" value="yes"> あり</label>
+            </span><i></i></span>
+          </div>
+          <div class="v3-f" id="f-spouse-income" hidden>
+            <label for="spouse-income">配偶者の<wbr>年収（額面）</label>
+            <span class="v3-v"><input type="number" id="spouse-income" inputmode="decimal" min="0" step="0.1" placeholder="例：300"><i>万円</i></span>
+          </div>
+          <div class="v3-f">
+            <label for="kids">子の<wbr>生まれた年<span class="v3-sub" id="kids-hint">2人以上は「、」で区切る。いなければ空欄</span></label>
+            <span class="v3-v is-sel"><input type="text" id="kids" inputmode="numeric" placeholder="例：2020、2023" aria-describedby="kids-hint"><i>年</i></span>
+          </div>
+          <div class="v3-f">
+            <label for="kids-univ">子の進路<wbr>（全員）</label>
+            <span class="v3-v is-sel is-short"><select id="kids-univ" disabled>
               <option value="none">高校まで</option>
               <option value="kokuritsu">国立大学</option>
               <option value="bun">私立文系</option>
               <option value="ri">私立理系</option>
               <option value="mix" disabled hidden>子ごと</option>
-            </select>
+            </select><i></i></span>
           </div>
-        </div>
-        <div class="field">
-          <span class="flabel" id="l-house">住まい</span>
-          <div class="seg" role="radiogroup" aria-labelledby="l-house">
-            <label><input type="radio" name="house" value="rent" checked> 賃貸</label>
-            <label><input type="radio" name="house" value="own"> 持ち家</label>
-          </div>
-        </div>
-        <div class="field" id="f-rent">
-          <label for="rent">家賃（月・万円）</label>
-          <input type="number" id="rent" inputmode="decimal" min="0" step="0.1" placeholder="例：12">
-        </div>
-        <div class="own-grid" id="f-own" hidden>
-          <div class="field">
-            <label for="loan">ローンの返済（月・万円）</label>
-            <input type="number" id="loan" inputmode="decimal" min="0" step="0.1" placeholder="例：9">
-          </div>
-          <div class="field">
-            <label for="loan-years">残りの年数</label>
-            <input type="number" id="loan-years" inputmode="numeric" min="0" max="50" placeholder="例：25">
-          </div>
-          <div class="field own-cost">
-            <label for="own-cost">固定資産税と修繕（年・万円）</label>
-            <input type="number" id="own-cost" inputmode="decimal" min="0" step="0.1">
-          </div>
-        </div>
-      </fieldset>
-
-      <section class="card" id="result-card" tabindex="-1" aria-labelledby="h-result">
-        <h2 id="h-result">結果</h2>
-        <div id="result-main" aria-live="polite">
-          <p class="result-num" id="result">—</p>
-          <p class="result-tag" id="result-tag" hidden>固定資産税と修繕を含まない額</p>
-          <p class="result-sub" id="result-sub">4 項目を入れると出ます。</p>
-        </div>
-        <!-- 上限が出ない時だけ: 答えを決めている前提の値と、それを替える欄（Q-2334） -->
-        <div class="kpis premises" id="premises" hidden>
-          <div class="kpi"><span class="kpi-l">生活費（1 年目）</span><span class="kpi-v" id="pre-living">—</span><span class="kpi-l" id="pre-living-src"></span><a class="no-print" href="#living"></a></div>
-          <div class="kpi"><span class="kpi-l">昇給率（年）</span><span class="kpi-v" id="pre-raise">—</span><span class="kpi-l" id="pre-raise-src"></span><a class="no-print" href="#raise"></a></div>
-        </div>
-        <div class="kpis kpis-2" id="lim-kpis" hidden>
-          <div class="kpi"><span class="kpi-l" id="k-diff-l">今の額との差</span><span class="kpi-v" id="k-diff">—</span></div>
-          <div class="kpi"><span class="kpi-l">支出 +10% での上限</span><span class="kpi-v" id="k-lim10">—</span></div>
-        </div>
-        <div class="table-wrap" id="kid-lim-box" hidden>
-          <table class="scen" id="kid-lim"></table>
-        </div>
-        <div class="kpis" id="kpis" hidden>
-          <div class="kpi"><span class="kpi-l">残高が 0 を切る年齢</span><span class="kpi-v" id="k-neg">—</span></div>
-          <div class="kpi"><span class="kpi-l">60 歳時点の残高</span><span class="kpi-v" id="k-60">—</span></div>
-          <div class="kpi"><span class="kpi-l">教育費の合計</span><span class="kpi-v" id="k-edu">—</span></div>
-        </div>
-        <figure class="chart" id="chart-box" hidden>
-          <div id="chart"><button type="button" id="retire-mark" class="retire-mark no-print" hidden aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight"><span class="retire-mark-label" aria-hidden="true"></span><span class="retire-mark-dot" aria-hidden="true"></span></button><button type="button" id="pension-mark" class="retire-mark pension-mark no-print" hidden aria-keyshortcuts="ArrowLeft ArrowRight"><span class="retire-mark-label" aria-hidden="true"></span><span class="pension-mark-dot" aria-hidden="true"></span></button></div>
-          <figcaption class="legend" id="legend"></figcaption>
-        </figure>
-        <div class="table-wrap" id="scen-box" hidden>
-          <table class="scen" id="scen"></table>
-        </div>
-        <details class="rels">
-          <summary>手取り率・年金・生活費の前提</summary>
-          <ul class="small" id="basis"><li>—</li></ul>
-        </details>
-        <details class="rels" id="year-box">
-          <summary>年ごとの表（収入・支出・収支・残高）</summary>
-          <div class="table-wrap"><table class="years" id="years"></table></div>
-        </details>
-        <div class="btn-row no-print">
-          <button type="button" id="csv" class="btn" disabled>CSV に書き出す</button>
-          <button type="button" id="print" class="btn" disabled>印刷する（A4）</button>
-        </div>
-        <p class="small">この計算は目安です。実際の額は年金事務所・勤め先・学校が決めます。<a href="./guide.html">前提と出典</a></p>
+        </fieldset>
       </section>
 
-      <div class="opts">
-        <details class="card opt" id="opt-money">
-          <summary>今の貯蓄・利回り・物価: <span class="opt-state">貯蓄 0 円・利回り 0%</span></summary>
-          <div class="row2">
-            <div class="field">
-              <label for="savings">今の貯蓄（万円）</label>
-              <input type="number" id="savings" inputmode="decimal" min="0" step="0.1" placeholder="例：300">
+      <div class="v3-rest">
+        <!-- くわしく入れる（SCREEN.md 1.1 の 4）。summary に今の状態を出す。開いた状態は保存しない -->
+        <div class="v3-opts opts" id="opts">
+          <details class="v3-opt" id="opt-money">
+            <summary><span>今の貯蓄・利回り・物価</span> <span class="opt-state">貯蓄 0 円・利回り 0%</span></summary>
+            <div class="row2">
+              <div class="field">
+                <label for="savings">今の貯蓄（万円）</label>
+                <input type="number" id="savings" inputmode="decimal" min="0" step="0.1" placeholder="例：300">
+              </div>
+              <div class="field">
+                <label for="rate">資産の利回り（年・%）</label>
+                <input type="number" id="rate" inputmode="decimal" step="0.1" placeholder="0">
+              </div>
+              <div class="field">
+                <label for="inflation">物価の上昇率（年・%）</label>
+                <input type="number" id="inflation" inputmode="decimal" step="0.1" placeholder="0">
+              </div>
+              <div class="field">
+                <label for="raise">昇給率（年・%）</label>
+                <input type="number" id="raise" inputmode="decimal" step="0.1" placeholder="0">
+              </div>
             </div>
+            <p class="hint">利回りは運用益の税を引いたあとの率で。物価は給料・年金と、持ち家の返済のほかの支出に掛けます。</p>
             <div class="field">
-              <label for="rate">資産の利回り（年・%）</label>
-              <input type="number" id="rate" inputmode="decimal" step="0.1" placeholder="0">
+              <label for="end-age">何歳まで見るか</label>
+              <select id="end-age">
+                <option value="80">80 歳</option><option value="85">85 歳</option><option value="90">90 歳</option>
+                <option value="95">95 歳</option><option value="100" selected>100 歳</option>
+              </select>
             </div>
-            <div class="field">
-              <label for="inflation">物価の上昇率（年・%）</label>
-              <input type="number" id="inflation" inputmode="decimal" step="0.1" placeholder="0">
-            </div>
-            <div class="field">
-              <label for="raise">昇給率（年・%）</label>
-              <input type="number" id="raise" inputmode="decimal" step="0.1" placeholder="0">
-            </div>
-          </div>
-          <p class="hint">利回りは運用益の税を引いたあとの率で。物価は給料・年金と、持ち家の返済のほかの支出に掛けます。</p>
-          <div class="field">
-            <label for="end-age">何歳まで見るか</label>
-            <select id="end-age">
-              <option value="80">80 歳</option><option value="85">85 歳</option><option value="90">90 歳</option>
-              <option value="95">95 歳</option><option value="100" selected>100 歳</option>
-            </select>
-          </div>
-        </details>
+          </details>
 
-        <details class="card opt" id="opt-work">
-          <summary>退職・退職金・年金: <span class="opt-state">65 歳で退職・年金は概算</span></summary>
-          <div class="row2">
-            <div class="field">
-              <label for="retire-age">退職の年齢</label>
-              <input type="number" id="retire-age" inputmode="numeric" min="40" max="80" placeholder="65">
+          <details class="v3-opt" id="opt-work">
+            <summary><span>退職・退職金・年金</span> <span class="opt-state">65 歳で退職・年金は概算</span></summary>
+            <div class="row2">
+              <div class="field">
+                <label for="retire-age">退職の年齢</label>
+                <input type="number" id="retire-age" inputmode="numeric" min="40" max="80" placeholder="65">
+              </div>
+              <div class="field">
+                <label for="severance">退職金（手取り・万円）</label>
+                <input type="number" id="severance" inputmode="decimal" min="0" step="0.1" placeholder="0">
+              </div>
+              <div class="field">
+                <label for="join-age">厚生年金に入った年齢</label>
+                <input type="number" id="join-age" inputmode="numeric" min="15" max="70" placeholder="22">
+              </div>
+              <div class="field">
+                <label for="p-start">年金を受け取り始める年齢</label>
+                <input type="number" id="p-start" inputmode="numeric" min="60" max="75" placeholder="65">
+              </div>
+              <div class="field">
+                <label for="p-self">あなたの年金（年額・万円）</label>
+                <input type="number" id="p-self" inputmode="decimal" min="0" step="0.1" placeholder="空欄なら概算">
+              </div>
+              <div class="field">
+                <label for="p-spouse">配偶者の年金（年額・万円）</label>
+                <input type="number" id="p-spouse" inputmode="decimal" min="0" step="0.1" placeholder="空欄なら概算">
+              </div>
+              <div class="field">
+                <label for="p-net">年金の手取り率（%）</label>
+                <input type="number" id="p-net" inputmode="decimal" min="0" max="100" step="0.1" placeholder="空欄なら税だけ引く">
+              </div>
             </div>
-            <div class="field">
-              <label for="severance">退職金（手取り・万円）</label>
-              <input type="number" id="severance" inputmode="decimal" min="0" step="0.1" placeholder="0">
-            </div>
-            <div class="field">
-              <label for="join-age">厚生年金に入った年齢</label>
-              <input type="number" id="join-age" inputmode="numeric" min="15" max="70" placeholder="22">
-            </div>
-            <div class="field">
-              <label for="p-start">年金を受け取り始める年齢</label>
-              <input type="number" id="p-start" inputmode="numeric" min="60" max="75" placeholder="65">
-            </div>
-            <div class="field">
-              <label for="p-self">あなたの年金（年額・万円）</label>
-              <input type="number" id="p-self" inputmode="decimal" min="0" step="0.1" placeholder="空欄なら概算">
-            </div>
-            <div class="field">
-              <label for="p-spouse">配偶者の年金（年額・万円）</label>
-              <input type="number" id="p-spouse" inputmode="decimal" min="0" step="0.1" placeholder="空欄なら概算">
-            </div>
-            <div class="field">
-              <label for="p-net">年金の手取り率（%）</label>
-              <input type="number" id="p-net" inputmode="decimal" min="0" max="100" step="0.1" placeholder="空欄なら税だけ引く">
-            </div>
-          </div>
-          <p class="hint">年金の額は「ねんきん定期便」の見込み額（65 歳から・年額）を入れると近くなります。60〜75 歳の増減の率は<a href="../seido-keisan/nenkin-kuriage/">年金の繰上げ・繰下げ</a>と同じです。</p>
-        </details>
+            <p class="hint">年金の額は「ねんきん定期便」の見込み額（65 歳から・年額）を入れると近くなります。60〜75 歳の増減の率は<a href="../seido-keisan/nenkin-kuriage/">年金の繰上げ・繰下げ</a>と同じです。</p>
+          </details>
 
-        <details class="card opt" id="opt-family">
-          <summary>配偶者の年齢・子の進路: <span class="opt-state">子なし</span></summary>
-          <div class="field" id="f-spouse-age" hidden>
-            <label for="spouse-age">配偶者の年齢</label>
-            <input type="number" id="spouse-age" inputmode="numeric" min="15" max="99" placeholder="空欄ならあなたと同じ">
-          </div>
-          <div id="kid-rows"></div>
-          <p class="hint" id="kid-none">子の生まれた年を入れると、子ごとに選べます。</p>
-        </details>
+          <details class="v3-opt" id="opt-family">
+            <summary><span>配偶者の年齢・子の進路</span> <span class="opt-state">子なし</span></summary>
+            <div class="field" id="f-spouse-age" hidden>
+              <label for="spouse-age">配偶者の年齢</label>
+              <input type="number" id="spouse-age" inputmode="numeric" min="15" max="99" placeholder="空欄ならあなたと同じ">
+            </div>
+            <div id="kid-rows"></div>
+            <p class="hint" id="kid-none">子の生まれた年を入れると、子ごとに選べます。</p>
+          </details>
 
-        <details class="card opt" id="opt-living">
-          <summary>生活費・車・保険・医療・介護: <span class="opt-state">家計調査の平均</span></summary>
-          <div class="row2">
-            <div class="field">
-              <label for="living">生活費（月・万円）</label>
-              <input type="number" id="living" inputmode="decimal" min="0" step="0.1" placeholder="空欄なら家計調査">
+          <details class="v3-opt" id="opt-living">
+            <summary><span>生活費・車・保険・医療・介護</span> <span class="opt-state">家計調査の平均</span></summary>
+            <div class="row2">
+              <div class="field">
+                <label for="living">生活費（月・万円）</label>
+                <input type="number" id="living" inputmode="decimal" min="0" step="0.1" placeholder="空欄なら家計調査">
+              </div>
+              <div class="field">
+                <label for="medical">医療費の自己負担（年・万円）</label>
+                <input type="number" id="medical" inputmode="decimal" min="0" step="0.1" placeholder="空欄なら概算">
+              </div>
+              <div class="field">
+                <label for="car">車の費用（年・万円）</label>
+                <input type="number" id="car" inputmode="decimal" min="0" step="0.1" placeholder="0">
+              </div>
+              <div class="field">
+                <label for="insurance">保険料（年・万円）</label>
+                <input type="number" id="insurance" inputmode="decimal" min="0" step="0.1" placeholder="0">
+              </div>
+              <div class="field">
+                <label for="kaigo">介護の費用（年・万円）</label>
+                <input type="number" id="kaigo" inputmode="decimal" min="0" step="0.1" placeholder="0">
+              </div>
+              <div class="field">
+                <label for="kaigo-from">介護は何歳から</label>
+                <input type="number" id="kaigo-from" inputmode="numeric" min="40" max="110" placeholder="75">
+              </div>
             </div>
             <div class="field">
-              <label for="medical">医療費の自己負担（年・万円）</label>
-              <input type="number" id="medical" inputmode="decimal" min="0" step="0.1" placeholder="空欄なら概算">
+              <label for="kubun">70 歳からの医療費の負担</label>
+              <select id="kubun">
+                <option value="ippan" selected>2 割、75 歳から 1 割（一般）</option>
+                <option value="ichitei">2 割（一定以上の所得）</option>
+                <option value="genekinami">3 割（現役並みの所得）</option>
+              </select>
             </div>
-            <div class="field">
-              <label for="car">車の費用（年・万円）</label>
-              <input type="number" id="car" inputmode="decimal" min="0" step="0.1" placeholder="0">
-            </div>
-            <div class="field">
-              <label for="insurance">保険料（年・万円）</label>
-              <input type="number" id="insurance" inputmode="decimal" min="0" step="0.1" placeholder="0">
-            </div>
-            <div class="field">
-              <label for="kaigo">介護の費用（年・万円）</label>
-              <input type="number" id="kaigo" inputmode="decimal" min="0" step="0.1" placeholder="0">
-            </div>
-            <div class="field">
-              <label for="kaigo-from">介護は何歳から</label>
-              <input type="number" id="kaigo-from" inputmode="numeric" min="40" max="110" placeholder="75">
-            </div>
-          </div>
-          <div class="field">
-            <label for="kubun">70 歳からの医療費の負担</label>
-            <select id="kubun">
-              <option value="ippan" selected>一般（70〜74 歳 2 割・75 歳から 1 割）</option>
-              <option value="ichitei">75 歳から 2 割（一定以上の所得）</option>
-              <option value="genekinami">3 割（現役並みの所得）</option>
-            </select>
-          </div>
-          <p class="hint">生活費の既定は家計調査の平均から住まい・医療・教育を引いた額で、車の費用の平均も含みます。</p>
-        </details>
+            <p class="hint">生活費の既定は家計調査の平均から住まい・医療・教育を引いた額で、車の費用の平均も含みます。</p>
+          </details>
 
-        <details class="card opt" id="opt-house">
-          <summary>更新料: <span class="opt-state">1 か月</span></summary>
-          <div class="field">
-            <label for="renewal">更新料（2 年ごと・家賃の何か月分）</label>
-            <input type="number" id="renewal" inputmode="decimal" min="0" max="12" step="0.5" placeholder="1">
-          </div>
-        </details>
+          <details class="v3-opt" id="opt-house">
+            <summary><span>更新料</span> <span class="opt-state">1 か月</span></summary>
+            <div class="field">
+              <label for="renewal">更新料（2 年ごと・家賃の何か月分）</label>
+              <input type="number" id="renewal" inputmode="decimal" min="0" max="12" step="0.5" placeholder="1">
+            </div>
+          </details>
 
-        <details class="card opt" id="opt-special">
-          <summary>特別費（年と額）: <span class="opt-state">なし</span></summary>
-          <div id="special-rows"></div>
-          <button type="button" class="btn" id="special-add">＋ 足す</button>
-        </details>
+          <details class="v3-opt" id="opt-special">
+            <summary><span>特別費（年と額）</span> <span class="opt-state">なし</span></summary>
+            <div id="special-rows"></div>
+            <button type="button" class="btn" id="special-add">＋ 足す</button>
+          </details>
+        </div>
+
+        <section class="v3-sec" id="kid-lim-box" aria-labelledby="h-kid" hidden>
+          <h2 id="h-kid"></h2>
+          <div class="table-wrap" tabindex="0"><table class="scen" id="kid-lim"></table></div>
+        </section>
+
+        <section class="v3-sec" id="chart-sec" aria-labelledby="h-chart" hidden>
+          <h2 id="h-chart">貯蓄の移り変わり</h2>
+          <figure class="chart" id="chart-box">
+            <div id="chart"><button type="button" id="retire-mark" class="retire-mark no-print" hidden aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight"><span class="retire-mark-label" aria-hidden="true"></span><span class="retire-mark-dot" aria-hidden="true"></span></button><button type="button" id="pension-mark" class="retire-mark pension-mark no-print" hidden aria-keyshortcuts="ArrowLeft ArrowRight"><span class="retire-mark-label" aria-hidden="true"></span><span class="pension-mark-dot" aria-hidden="true"></span></button></div>
+            <figcaption class="legend" id="legend"></figcaption>
+          </figure>
+        </section>
+
+        <section class="v3-sec" id="scen-box" aria-labelledby="h-scen" hidden>
+          <h2 id="h-scen">支出と利回りが違う時</h2>
+          <div class="table-wrap" tabindex="0"><table class="scen fit" id="scen"></table></div>
+          <div class="btn-row no-print">
+            <button type="button" id="csv" class="btn" disabled>CSV に書き出す</button>
+            <button type="button" id="print" class="btn" disabled>印刷する（A4）</button>
+          </div>
+        </section>
+
+        <div class="v3-opts v3-sec">
+          <details class="v3-opt" id="basis-box">
+            <summary>手取り率・年金・生活費の前提</summary>
+            <ul class="small" id="basis"><li>—</li></ul>
+          </details>
+          <details class="v3-opt" id="year-box">
+            <summary>年ごとの表（収入・支出・収支・残高）</summary>
+            <div class="table-wrap" tabindex="0"><table class="years" id="years"></table></div>
+          </details>
+          <details class="v3-opt no-print" id="file-box">
+            <summary>入力の保存・書き出し</summary>
+            <p class="small">入力内容はこの端末のブラウザ（localStorage、<code>lifeplan_</code> で始まるキー）にだけ保存され、外部には送信されません。書き出し・読み込み・消去はこの画面のボタンから。</p>
+            <div class="btn-row">
+              <button type="button" id="share" class="btn">結果を開くリンクをコピー</button>
+              <button type="button" id="backup-export" class="btn">ファイルに書き出す</button>
+              <button type="button" id="backup-import" class="btn">ファイルから読み込む</button>
+            </div>
+            <input type="file" id="backup-file" accept=".json,application/json" hidden>
+            <p id="backup-msg" class="small" aria-live="polite"></p>
+            <p><button type="button" class="btn" data-reset-storage="lifeplan_">保存した内容をすべて消す（初期状態に戻す）</button></p>
+          </details>
+        </div>
+
+        <div class="v3-end">
+          <p id="about">年齢・年収・家族・住まいを入れると、100 歳まで貯蓄が 0 を切らない家賃・返済の月額の上限が出ます。</p>
+          <p>この計算は目安です。実際の額は年金事務所・勤め先・学校が決めます。</p>
+          <p class="link-row"><a href="./guide.html">使い方・前提と出典・よくある質問</a></p>
+        </div>
       </div>
+
     </form>
-
-    <details class="card opt no-print" id="file-box">
-      <summary>入力の保存・書き出し</summary>
-      <p class="small">入力内容はこの端末のブラウザ（localStorage、<code>lifeplan_</code> で始まるキー）にだけ保存され、外部には送信されません。書き出し・読み込み・消去はこの画面のボタンから。</p>
-      <div class="btn-row">
-        <button type="button" id="share" class="btn">結果を開くリンクをコピー</button>
-        <button type="button" id="backup-export" class="btn">ファイルに書き出す</button>
-        <button type="button" id="backup-import" class="btn">ファイルから読み込む</button>
-      </div>
-      <input type="file" id="backup-file" accept=".json,application/json" hidden>
-      <p id="backup-msg" class="small" aria-live="polite"></p>
-      <p><button type="button" class="btn" data-reset-storage="lifeplan_">保存した内容をすべて消す（初期状態に戻す）</button></p>
-    </details>
-
-    <p class="small link-row"><a href="./guide.html">使い方・前提と出典・よくある質問</a></p>
-
   </main>
 
-  <footer class="app-footer">
+  <footer class="v3-foot">
     <nav class="footer-nav" aria-label="フッターナビゲーション">
       <ul>
         <li><a href="../">yorozu-craft トップ</a></li>
@@ -348,6 +372,7 @@
   <script src="../seido-keisan/lib/kuriage-values.js"></script>
   <script src="./constants.js"></script>
   <script src="./screen.js"></script>
+  <script src="./screen-v3.js"></script>
   <script src="./calc.js"></script>
   <script src="./retire-mark.js"></script>
   <script src="./main.js"></script>
