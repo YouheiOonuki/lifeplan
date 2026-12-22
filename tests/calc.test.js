@@ -159,6 +159,22 @@ test('昇給: 率は物価の上昇率では変わらず、昇給 0% なら毎�
   assert.ok(up.ctx.takeHomeSelf[24] < up.ctx.takeHomeSelf[0] && up.ctx.takeHomeSpouse[24] < up.ctx.takeHomeSpouse[0]);
 });
 
+test('前提の欄の手取り率: 昇給を入れた人は 1 年目と給与の最後の年、昇給 0% の人は今の 1 つ（D1953）', needSeido, () => {
+  const D = deps();
+  const run = (x) => Calc.run(RICH(Object.assign({ income: 800, spouse: { has: true, income: 300, age: 38 } }, x)), D, Y);
+  const flat = run({}).takeHome;
+  assert.equal(flat.selfYears, null);
+  assert.equal(flat.spouseYears, null);
+  const r = run({ raise: 2 }), rate = r.ctx.takeHomeSelf;
+  assert.deepEqual(r.takeHome.selfYears, [{ age: 40, rate: rate[0] }, { age: 64, rate: rate[24] }]);
+  assert.deepEqual(r.takeHome.spouseYears.map((y) => y.age), [38, 64]);
+  assert.equal(run({ raise: 2, retireAge: 41 }).takeHome.selfYears, null);          // 働く年が 1 年だけ
+  assert.equal(run({ raise: 2, spouse: { has: true, income: 0 } }).takeHome.spouseYears, null);
+  const main = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
+  assert.match(main, /th\.selfYears \? 'あなたの手取り率 ' \+ yearsRate/);
+  assert.match(main, /th\.spouseYears \? '配偶者の手取り率 ' \+ yearsRate/);
+});
+
 test('必須の 4 項目がそろうまで結果を出さない', () => {
   assert.equal(Calc.run({}, {}, Y).ready, false);
   assert.equal(Calc.run({ age: 30, income: 500 }, {}, Y).ready, false);                       // 家賃が空

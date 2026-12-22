@@ -272,7 +272,9 @@
    * 年ごとの手取り率（働いている年だけ）。率を決める年収は、昇給だけを掛けた額（物価の上昇率は掛けない。
    * 税と社会保険の表も物価に合わせて動くとみなす）。年齢の区分と扶養の人数は今年のまま
    * @param o { year, kids: 今年の扶養の人数, spAge: 配偶者の今の年齢（いなければ null） }
-   * @returns { selfRates, spouseRates, self, spouse, selfChosei, spouseChosei }（後の 4 つは今の年収のとき。*Chosei は 23 歳未満の子がいる年）
+   * @returns { selfRates, spouseRates, self, spouse, selfChosei, spouseChosei, selfYears, spouseYears }
+   *   self・spouse・*Chosei は今の年収のとき（*Chosei は 23 歳未満の子がいる年）。
+   *   *Years は、昇給を入れた人の給与の 1 年目と最後の年の [{ age, rate }, { age, rate }]（昇給 0%・働く年が 1 年以下なら null）
    */
   function takeHomeByYear(d, o, deps) {
     var at = function (who, grow, chosei) {
@@ -288,9 +290,16 @@
       }
       return out;
     };
+    var ends = function (list, age0, income) {
+      var n = list.length;
+      if (!d.raise || n < 2 || !(income > 0)) return null;
+      return [{ age: age0, rate: list[0] }, { age: age0 + n - 1, rate: list[n - 1] }];
+    };
     var any = d.kids.length > 0;
+    var selfRates = rates('self', d.age), spouseRates = rates('spouse', o.spAge);
     return {
-      selfRates: rates('self', d.age), spouseRates: rates('spouse', o.spAge),
+      selfRates: selfRates, spouseRates: spouseRates,
+      selfYears: ends(selfRates, d.age, d.income), spouseYears: ends(spouseRates, o.spAge, d.spouse.income),
       self: at('self', 1, false), spouse: at('spouse', 1, false), selfChosei: at('self', 1, any), spouseChosei: at('spouse', 1, any),
     };
   }
@@ -471,7 +480,7 @@
     };
     return {
       ctx: ctx,
-      takeHome: { self: th.self, spouse: th.spouse, selfChosei: th.selfChosei, spouseChosei: th.spouseChosei },
+      takeHome: { self: th.self, spouse: th.spouse, selfChosei: th.selfChosei, spouseChosei: th.spouseChosei, selfYears: th.selfYears, spouseYears: th.spouseYears },
       pension: { self: estSelf, spouse: estSp, factor: factor, netSelf: nSelf, netSpouse: nSp },
     };
   }
