@@ -471,6 +471,7 @@
     var what = d.housing.type === 'rent' ? '家賃' : '返済', lim = L.amount !== null, keep = sm.negAge === null, low = lowest(rows);
     var end = man(sm.last.balance), pre = '今の' + what + (L.current > 0 ? manN(L.current) + '万円' : '0円') + 'なら、';
     return {
+      tag: lim ? '固定資産税と修繕を含まない額' : '固定資産税と修繕は、計算に入れていない。',   // 持ち家でその欄が空の間だけ出す
       lead: lim ? d.endAge + '歳まで尽きない' + what + 'は、月' : what + 'が0円でも、貯蓄が尽きる年齢',
       num: lim ? manN(L.amount) : String(L.zero.negAge),
       unit: lim ? (L.capped ? '万円以上' : '万円まで') : '歳',
@@ -512,6 +513,7 @@
     var F = face(d, sm, L, base.rows);
     $('r-cond').textContent = condText(d);
     $('r-lead').textContent = F.lead;
+    $('result-tag').textContent = F.tag;
     V3.num('result', F.num, F.unit);
     $('next').hidden = !F.now;
     ['now-pre', 'now-at', 'now-val', 'now-post'].forEach(function (id, i) { $(id).textContent = F.now ? F.now[i] : ''; });

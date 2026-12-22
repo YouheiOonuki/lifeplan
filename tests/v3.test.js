@@ -62,20 +62,20 @@ const F = (o) => {
   const rows = o.bal.map((b, i) => ({ age: 38 + i, balance: b * W }));
   const f = face({ endAge: 100, housing: { type: o.own ? 'own' : 'rent' } }, { negAge: o.neg || null, last: rows[rows.length - 1] },
     { amount: o.lim === undefined ? 13.5 : o.lim, capped: !!o.capped, current: o.cur, zero: { negAge: o.zero } }, rows);
-  return [f.lead + '|' + f.num + f.unit, f.now && f.now.join(''), f.low, f.bar];
+  return [f.lead + '|' + f.num + f.unit, f.now && f.now.join(''), f.low, f.bar, f.tag];
 };
 test('面の字: 賃貸で、今の家賃が上限まで', () => {
-  assert.deepEqual(F({ cur: 12, bal: [210, 900, 1235] }), ['100歳まで尽きない家賃は、月|13.5万円まで', '今の家賃12万円なら、100歳で1,235万円残る。', null, '尽きない家賃 月13.5万円まで']);
+  assert.deepEqual(F({ cur: 12, bal: [210, 900, 1235] }).slice(0, 4), ['100歳まで尽きない家賃は、月|13.5万円まで', '今の家賃12万円なら、100歳で1,235万円残る。', null, '尽きない家賃 月13.5万円まで']);
 });
 test('面の字: 今の家賃が上限を超える時は、尽きる年齢', () => {
   assert.deepEqual(F({ cur: 14, neg: 95, bal: [210, 900, -10] }).slice(0, 3), ['100歳まで尽きない家賃は、月|13.5万円まで', '今の家賃14万円なら、95歳で貯蓄が尽きる。', null]);
 });
 test('面の字: 持ち家は「返済」。残る時と尽きる時', () => {
-  assert.deepEqual(F({ own: 1, lim: 10.2, cur: 9, bal: [100, 500] }), ['100歳まで尽きない返済は、月|10.2万円まで', '今の返済9万円なら、100歳で500万円残る。', null, '尽きない返済 月10.2万円まで']);
+  assert.deepEqual(F({ own: 1, lim: 10.2, cur: 9, bal: [100, 500] }).slice(0, 4), ['100歳まで尽きない返済は、月|10.2万円まで', '今の返済9万円なら、100歳で500万円残る。', null, '尽きない返済 月10.2万円まで']);
   assert.equal(F({ own: 1, lim: 8, cur: 9, neg: 81, bal: [100, -5] })[1], '今の返済9万円なら、81歳で貯蓄が尽きる。');
 });
 test('面の字: 0 円でも尽きて上限が出せない時は、0 円の時の年齢。今も 0 円なら次の文は出さない', () => {
-  assert.deepEqual(F({ lim: null, zero: 53, cur: 11, neg: 41, bal: [10, -5] }), ['家賃が0円でも、貯蓄が尽きる年齢|53歳', '今の家賃11万円なら、41歳で貯蓄が尽きる。', null, '家賃が0円でも、53歳で尽きる']);
+  assert.deepEqual(F({ lim: null, zero: 53, cur: 11, neg: 41, bal: [10, -5] }).slice(0, 4), ['家賃が0円でも、貯蓄が尽きる年齢|53歳', '今の家賃11万円なら、41歳で貯蓄が尽きる。', null, '家賃が0円でも、53歳で尽きる']);
   assert.equal(F({ own: 1, lim: null, zero: 39, cur: 9, neg: 38, bal: [-5] })[0], '返済が0円でも、貯蓄が尽きる年齢|39歳');
   assert.equal(F({ lim: null, zero: 53, cur: 0, neg: 53, bal: [10, -5] })[1], null);
 });
@@ -88,4 +88,8 @@ test('いちばん少なくなる年は、始まりの年と、尽きる時に�
   assert.equal(F({ cur: 12, bal: [300, 120, 120, 800] })[2], '39歳の120万円。');
   assert.equal(F({ cur: 12, bal: [100, 120, 800] })[2], null);
   assert.equal(F({ cur: 14, neg: 40, bal: [300, 120, -1] })[2], null);
+});
+test('固定資産税と修繕の欄が空の持ち家の断り: 大きい数字が額なら「含まない額」、年齢なら「計算に入れていない」', () => {
+  assert.equal(F({ own: 1, lim: 10.2, cur: 9, bal: [100, 500] })[4], '固定資産税と修繕を含まない額');
+  assert.equal(F({ own: 1, lim: null, zero: 39, cur: 9, neg: 38, bal: [-5] })[4], '固定資産税と修繕は、計算に入れていない。');
 });
