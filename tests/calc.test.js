@@ -450,9 +450,9 @@ test('支出 +10% の上限では、住まいの額（家賃・更新料・返�
   assert.equal(Calc.simulate(own, ZERO_CTX, { expenseMul: 1.1 })[0].parts.loan, 1320000);
 });
 
-test('例の世帯（EXAMPLE）は原点の世帯で、必須の欄の placeholder と同じ値。main.js は 4 項目が全部空の間だけ例で計算する', () => {
+test('例の世帯（EXAMPLE）は原点の世帯で、必須の欄の placeholder と同じ値。持ち家に切り替えた時の返済の例も持つ', () => {
   const E = C.EXAMPLE;
-  assert.deepEqual(GENTEN({ kidsText: '2020、2023' }), E);
+  assert.deepEqual(GENTEN({ kidsText: '2020、2023', housing: { type: 'rent', rent: 12, loan: 9, loanYears: 25 } }), E);
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const ph = (id) => (html.match(new RegExp('id="' + id + '"[^>]*placeholder="例：([^"]*)"')) || [])[1];
   assert.equal(ph('age'), String(E.age));
@@ -460,9 +460,6 @@ test('例の世帯（EXAMPLE）は原点の世帯で、必須の欄の placehold
   assert.equal(ph('spouse-income'), String(E.spouse.income));
   assert.equal(ph('kids'), E.kidsText);
   assert.equal(ph('rent'), String(E.housing.rent));
-  const main = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
-  assert.match(main, /var calcIn = blank\(state\) \? window\.Constants\.EXAMPLE : state;/);
-  assert.match(main, /store\.set\('draft', state\)/);   // 保存するのは欄の値で、例ではない
 });
 
 // --- 上限が出ない時の前提（Q-2334）: 1 年目の生活費と昇給率の値、それを変える欄へのリンク。main.js の renderPremises を取り出して走らせる ---
@@ -480,7 +477,7 @@ function premises(over) {
     kids: [2022, 2025].map((birth) => ({ birth, school: 'pub', univ: 'bun' })), housing: { type: 'rent', rent: '11' },
   }, over), deps(), Y), els = {};
   const $ = (id) => els[id] || (els[id] = { textContent: '' });
-  new Function('$', 'd', 'first', cut('manM') + cut('setai') + cut('renderPremises') + 'renderPremises(d, first);')($, res.input, res.scenarios[0].rows[0]);
+  new Function('$', 'd', 'first', cut('manN') + cut('renderPremises') + 'renderPremises(d, first);')($, res.input, res.scenarios[0].rows[0]);
   return { res, text: Object.fromEntries(Object.entries(els).map(([k, v]) => [k, v.textContent])) };
 }
 
@@ -488,26 +485,24 @@ test('片働き・子 2 人・家賃 0 円でも 0 を切る世帯: 生活費は
   const { res, text } = premises({});
   assert.equal(res.limit.amount, null);
   assert.equal(res.limit.zero.negAge, 53);
-  assert.deepEqual(text, {
-    'pre-living': '月 26.4 万円', 'pre-living-src': '家計調査の平均（2 人以上の世帯。住まい・医療・教育を除く）',
-    'pre-raise': '0%', 'pre-raise-src': '昇給を見ていない',
-  });
+  assert.deepEqual(text, { 'pre-living': '月26.4万円', 'short-living': '月26.4万円', 'pre-raise': '0%' });
 });
 
 test('生活費と昇給率を入れた人には、入れた値を出す', needSeido, () => {
   const { text } = premises({ living: '22', raise: '1' });
-  assert.deepEqual(text, { 'pre-living': '月 22 万円', 'pre-living-src': '入力した額', 'pre-raise': '1%', 'pre-raise-src': '入力した率' });
+  assert.deepEqual(text, { 'pre-living': '月22万円', 'short-living': '月22万円', 'pre-raise': '1%' });
 });
 
-test('答えの箱のすぐ下に在り、上限が出る時は隠れる。リンクの先の欄は折りたたみの中に在る', () => {
-  assert.match(pageHtml, /id="result-sub">[^<]*<\/p>\s*<\/div>\s*<!--[^>]*-->\s*<div class="kpis premises" id="premises" hidden>/);
-  assert.match(mainSrc, /\$\('premises'\)\.hidden = !ok \|\| res\.limit\.amount !== null;/);
-  const box = pageHtml.slice(pageHtml.indexOf('id="premises"'), pageHtml.indexOf('id="lim-kpis"'));
+test('答えの面の中に在り、上限が出る時は隠れる。リンクの先の欄は折りたたみの中に在る', () => {
+  const face = pageHtml.slice(pageHtml.indexOf('id="result-card"'), pageHtml.indexOf('id="req"'));
+  assert.match(face, /<p [^>]*id="premises"[^>]* hidden>/);
+  assert.match(mainSrc, /\$\('premises'\)\.hidden = !ok \|\| lim;/);
+  const box = pageHtml.slice(pageHtml.indexOf('id="premises"'), pageHtml.indexOf('</p>', pageHtml.indexOf('id="premises"')));
   const to = [...box.matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
   assert.deepEqual(to, ['living', 'raise']);
   for (const [id, opt] of [['living', 'opt-living'], ['raise', 'opt-money']]) {
     const d = pageHtml.slice(pageHtml.indexOf('id="' + opt + '"'), pageHtml.indexOf('</details>', pageHtml.indexOf('id="' + opt + '"')));
     assert.ok(d.includes('id="' + id + '"'), id);
-    assert.match(d, /<summary>[^<]+: <span class="opt-state">/);
+    assert.match(d, /<summary>[\s\S]*?<span class="opt-state">/);
   }
 });

@@ -176,9 +176,9 @@
     manDecimals: 1,          // 金額（万円）の小数の桁。金額の欄の step は 0.1
   };
 
-  // 必須の 4 項目が全部空の間に答えを出す世帯（原点の世帯。企画書 73 の頭、D1861）。欄の placeholder も同じ値（tests/calc.test.js で突き合わせる）。
-  // 欄にも保存にも入れない
-  var EXAMPLE = { age: 38, income: 600, spouse: { has: true, income: 300 }, kidsText: '2020、2023', kids: [{ birth: 2020 }, { birth: 2023 }], housing: { type: 'rent', rent: 12 } };
+  // 開いた時点で必須の欄に入れる例の世帯（原点の世帯。企画書 73 の頭、D1861・D2016）。欄の placeholder も同じ値（tests/calc.test.js で突き合わせる）。
+  // 人が触っていない間は保存しない（main.js の draftOf）。持ち家の返済と年数は、住まいを持ち家に替えた時の例
+  var EXAMPLE = { age: 38, income: 600, spouse: { has: true, income: 300 }, kidsText: '2020、2023', kids: [{ birth: 2020 }, { birth: 2023 }], housing: { type: 'rent', rent: 12, loan: 9, loanYears: 25 } };
 
   // 値の行だけを列挙できるようにする（tests は Object.entries で全行の source・url・checked を確かめる）
   Object.defineProperty(C, 'ASSUME', { value: ASSUME, enumerable: false });

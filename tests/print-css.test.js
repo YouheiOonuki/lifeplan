@@ -16,9 +16,9 @@ test('印刷の規則は、表の画面の規則より後ろにある', () => {
   assert.ok(printAt > tableAt, '印刷の規則が表の規則より前にある');
 });
 
-test('折れ線は紙の境で切れず、表は行の途中で分かれず、表は 2 枚目から', () => {
+test('折れ線は紙の境で切れず、表は行の途中で分かれず、年ごとの表は 1 枚の中に収まる', () => {
   assert.match(printBlock, /#chart-box\s*\{\s*break-inside:\s*avoid;/);
   assert.match(printBlock, /table\.years tr\s*\{\s*break-inside:\s*avoid;/);
-  assert.match(printBlock, /#year-box\s*\{\s*break-before:\s*page;/);
+  assert.match(printBlock, /#year-box\s*\{\s*break-inside:\s*avoid;/);
   assert.doesNotMatch(printBlock, /thead[^{]*\{[^}]*display:\s*(?!table-header-group)/, '見出しの行を次の段・ページに出す形を崩さない');
 });

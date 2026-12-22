@@ -135,7 +135,7 @@ test('印の字 ＝ 欄の値（60・65・70・75 と空 × 2 つの印）。ari
     }
   }
   // 2 つの印の字と aria-valuetext は、同じ ageText から（main.js の ageLabel の 1 か所）
-  assert.match(mainJs, /lab\.textContent = text;\s*m\.btn\.setAttribute\('aria-valuetext', text\);/);
+  assert.match(mainJs, /lab\.textContent = text \+ m\.tail;\s*m\.btn\.setAttribute\('aria-valuetext', text\);/);
   assert.equal((mainJs.match(/ageLabel\(this, age, x, f\)/g) || []).length, 2, '2 つの印の show が字を出す（引いている間・キーで動かした時も同じ道）');
 });
 
