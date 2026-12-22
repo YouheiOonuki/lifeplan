@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>家賃・住宅ローンは月いくらまで？｜ライフプラン シミュレーション｜yorozu-craft</title>
-  <meta name="description" content="年齢・年収・家族と今の住まいから、100 歳まで貯蓄が 0 を切らない家賃・住宅ローン返済の月額の上限を出します。支出が 1 割多い時の上限も並びます。無料・登録不要。">
+  <meta name="description" content="年齢・年収・家族と今の住まいから、100 歳まで貯蓄がもつ家賃・住宅ローン返済の目安が出ます。支出が 1 割多い時の目安も並びます。無料・登録不要。">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://yorozu-craft.com/lifeplan/">
 
   <meta property="og:title" content="家賃・住宅ローンは月いくらまで？｜ライフプラン シミュレーション｜yorozu-craft">
-  <meta property="og:description" content="年齢・年収・家族と今の住まいから、100 歳まで貯蓄が 0 を切らない家賃・住宅ローン返済の月額の上限を出します。支出が 1 割多い時の上限も並びます。無料・登録不要。">
+  <meta property="og:description" content="年齢・年収・家族と今の住まいから、100 歳まで貯蓄がもつ家賃・住宅ローン返済の目安が出ます。支出が 1 割多い時の目安も並びます。無料・登録不要。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://yorozu-craft.com/lifeplan/">
   <meta property="og:site_name" content="yorozu-craft">
@@ -26,7 +26,7 @@
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "ライフプラン 簡易シミュレーション",
-    "description": "年齢・年収・家族と今の住まいから、100 歳まで貯蓄が 0 を切らない家賃・住宅ローン返済の月額の上限を出します。支出が 1 割多い時の上限も並びます。無料・登録不要。",
+    "description": "年齢・年収・家族と今の住まいから、100 歳まで貯蓄がもつ家賃・住宅ローン返済の目安が出ます。支出が 1 割多い時の目安も並びます。無料・登録不要。",
     "url": "https://yorozu-craft.com/lifeplan/",
     "applicationCategory": "FinanceApplication",
     "operatingSystem": "All",
@@ -79,8 +79,9 @@
             <p id="result-tag" hidden>固定資産税と修繕を含まない額</p>
             <p class="v3-next" id="now" hidden><span id="now-pre"></span><span><b id="now-val"></b><span id="now-post"></span></span></p>
             <p class="v3-next" id="next" hidden><span>支出が1割多いと、</span><span><b id="next-val"></b><span id="next-post"></span></span></p>
-            <!-- 上限が出ない時だけ: 答えを決めている前提の値。押すと、それを替える欄へ（Q-2334） -->
-            <p class="v3-second" id="premises" hidden><span class="v3-nb">1年目の<a href="#living">生活費 <span id="pre-living">—</span></a>と、</span><span class="v3-nb"><a href="#raise">昇給率 <span id="pre-raise">—</span></a>で見た<span id="pre-what"></span>。</span></p>
+            <!-- 目安が出ない時だけ: 答えを決めている前提の値。年齢の時は、押すと、それを替える欄へ（Q-2334） -->
+            <p class="v3-second" id="premises" hidden><span class="v3-nb">1年目の<a href="#living">生活費 <span id="pre-living">—</span></a>と、</span><span class="v3-nb"><a href="#raise">昇給率 <span id="pre-raise">—</span></a>で見た年齢。</span></p>
+            <p class="v3-second" id="premise-short" hidden>1年目の生活費 <span class="v3-nb"><span id="short-living">—</span>で見た額。</span></p>
             <details class="v3-rows" id="rows">
               <summary>内訳</summary>
               <dl><dt id="k-end-l">今の額なら、100歳で</dt><dd id="k-end">—</dd><dt id="k-low-l">いちばん少ない年</dt><dd id="k-low">—</dd><dt id="k-diff-l" class="lim-row">今の額との差</dt><dd id="k-diff" class="lim-row">—</dd><dt id="k-60-l">60歳の時の貯蓄</dt><dd id="k-60">—</dd><dt>教育費の合計</dt><dd id="k-edu">—</dd></dl>
@@ -147,7 +148,7 @@
               <option value="kokuritsu">国立大学</option>
               <option value="bun">私立文系</option>
               <option value="ri">私立理系</option>
-              <option value="mix" disabled hidden>子ごと</option>
+              <option value="mix" disabled hidden>子どもごと</option>
             </select><i></i></span>
           </div>
         </fieldset>
@@ -176,9 +177,9 @@
                 <input type="number" id="raise" inputmode="decimal" step="0.1" placeholder="0">
               </div>
             </div>
-            <p class="hint">利回りは運用益の税を引いたあとの率で。物価は給料・年金と、持ち家の返済のほかの支出に掛けます。</p>
+            <p class="hint">利回りは運用益の税を引いたあとの率で。物価の上昇は、給料・年金・退職金と、ローンの返済を除く支出に反映します。</p>
             <div class="field">
-              <label for="end-age">何歳まで見るか</label>
+              <label for="end-age">何歳まで計算するか</label>
               <select id="end-age">
                 <option value="80">80 歳</option><option value="85">85 歳</option><option value="90">90 歳</option>
                 <option value="95">95 歳</option><option value="100" selected>100 歳</option>
@@ -228,7 +229,7 @@
               <input type="number" id="spouse-age" inputmode="numeric" min="15" max="99" placeholder="空欄ならあなたと同じ">
             </div>
             <div id="kid-rows"></div>
-            <p class="hint" id="kid-none">子の生まれた年を入れると、子ごとに選べます。</p>
+            <p class="hint" id="kid-none">子の生まれた年を入れると、子どもごとに選べます。</p>
           </details>
 
           <details class="v3-opt" id="opt-living">
@@ -267,7 +268,7 @@
                 <option value="genekinami">3 割（現役並みの所得）</option>
               </select>
             </div>
-            <p class="hint">生活費の既定は家計調査の平均から住まい・医療・教育を引いた額で、車の費用の平均も含みます。</p>
+            <p class="hint">生活費のはじめの値は家計調査の平均から住まい・医療・教育を引いた額で、車の費用の平均も含みます。</p>
           </details>
 
           <details class="v3-opt" id="opt-house">
@@ -281,7 +282,7 @@
           <details class="v3-opt" id="opt-special">
             <summary><span>特別費（年と額）</span> <span class="opt-state">なし</span></summary>
             <div id="special-rows"></div>
-            <button type="button" class="btn" id="special-add">＋ 足す</button>
+            <button type="button" class="btn" id="special-add">＋ 追加</button>
           </details>
         </div>
 
@@ -299,7 +300,7 @@
         </section>
 
         <section class="v3-sec" id="scen-box" aria-labelledby="h-scen" hidden>
-          <h2 id="h-scen">支出と利回りが違う時</h2>
+          <h2 id="h-scen">支出が増えた時</h2>
           <div class="table-wrap" tabindex="0"><table class="scen fit" id="scen"></table></div>
           <div class="btn-row no-print">
             <button type="button" id="csv" class="btn" disabled>CSV に書き出す</button>
@@ -318,9 +319,9 @@
           </details>
           <details class="v3-opt no-print" id="file-box">
             <summary>入力の保存・書き出し</summary>
-            <p class="small">入力内容はこの端末のブラウザ（localStorage、<code>lifeplan_</code> で始まるキー）にだけ保存され、外部には送信されません。書き出し・読み込み・消去はこの画面のボタンから。</p>
+            <p class="small">入力した内容は、このブラウザにだけ保存され、外部には送信されません。</p>
             <div class="btn-row">
-              <button type="button" id="share" class="btn">結果を開くリンクをコピー</button>
+              <button type="button" id="share" class="btn">この結果のリンクをコピー</button>
               <button type="button" id="backup-export" class="btn">ファイルに書き出す</button>
               <button type="button" id="backup-import" class="btn">ファイルから読み込む</button>
             </div>
@@ -331,7 +332,7 @@
         </div>
 
         <div class="v3-end">
-          <p id="about">年齢・年収・家族・住まいを入れると、100 歳まで貯蓄が 0 を切らない家賃・返済の月額の上限が出ます。</p>
+          <p id="about">年齢・年収・家族・住まいを入れると、100 歳まで貯蓄がもつ家賃・返済の目安が出ます。</p>
           <p>この計算は目安です。実際の額は年金事務所・勤め先・学校が決めます。</p>
           <p class="link-row"><a href="./guide.html">使い方・前提と出典・よくある質問</a></p>
         </div>

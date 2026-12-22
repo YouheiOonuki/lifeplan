@@ -38,7 +38,7 @@ test('子の進路（全員）の選びは生まれた年の欄の隣。選べ�
 
 test('何の道具かの文は、何を入れると何が出るかの 1 文だけ。保存と送信の事は「入力の保存・書き出し」に在る（Q-2231）', () => {
   const sub = /<p[^>]*id="about"[^>]*>([^<]*)<\/p>/.exec(html)[1];
-  assert.equal(sub, '年齢・年収・家族・住まいを入れると、100 歳まで貯蓄が 0 を切らない家賃・返済の月額の上限が出ます。');
+  assert.equal(sub, '年齢・年収・家族・住まいを入れると、100 歳まで貯蓄がもつ家賃・返済の目安が出ます。');
   const box = html.slice(html.indexOf('id="file-box"'), html.indexOf('</details>', html.indexOf('id="file-box"')));
   assert.match(box, /外部には送信されません/);
 });

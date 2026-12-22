@@ -171,8 +171,10 @@ fieldset.kid legend { font-weight: 700; padding: 0 0 var(--sp-1); }
 .retire-mark[data-split] .retire-mark-dot { transform: translateY(var(--dy)); }
 .retire-mark[data-split] .pension-mark-dot { transform: translateY(var(--dy)) rotate(45deg); }
 .retire-mark[data-split="same"] .pension-mark-dot { width: 0.5rem; height: 0.5rem; background: var(--accent); border: 0; }
-.retire-mark[data-split][data-vside="t"] .retire-mark-label { bottom: calc(50% - var(--dy) + 13px); }
 .retire-mark[data-split][data-vside="b"] .retire-mark-label { top: calc(50% + var(--dy) + 13px); }
+#retire-mark .retire-mark-label { bottom: calc(50% + var(--up, 0px)); }
+#chart { margin-top: var(--sp-4); }   /* 点線の上の字と、単位の字の場所 */
+#chart > svg { overflow: visible; }
 .legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-s); color: var(--muted); }
 .lg-neg { color: var(--error); font-weight: 700; }
 

@@ -187,7 +187,7 @@
     $('special-rows').innerHTML = specials.map(function (x, i) {
       return '<div class="row2 special"><div class="field"><label for="sp-y' + i + '">年（西暦）</label><input type="number" id="sp-y' + i + '" inputmode="numeric" data-i="' + i + '" data-f="year" value="' + attr(x.year) + '" placeholder="例：' + (THIS_YEAR + 5) + '"></div>' +
         '<div class="field"><label for="sp-a' + i + '">額（万円）</label><input type="number" id="sp-a' + i + '" inputmode="decimal" step="0.1" data-i="' + i + '" data-f="amount" value="' + attr(x.amount) + '" placeholder="例：200"></div>' +
-        '<button type="button" class="btn sp-del" data-del="' + i + '" aria-label="' + (i + 1) + ' 件目を消す">消す</button></div>';
+        '<button type="button" class="btn sp-del" data-del="' + i + '" aria-label="' + (i + 1) + ' 件目を削除">削除</button></div>';
     }).join('');
   }
   $('special-add').addEventListener('click', function () {
@@ -243,7 +243,7 @@
     for (var g = Math.ceil(a0 / 10) * 10; g <= a1; g += 10) {
       out.push('<text x="' + X(g).toFixed(1) + '" y="' + (H - B + 18) + '" class="tick" text-anchor="middle">' + g + '歳</text>');
     }
-    out.push('<text x="' + (L - 6) + '" y="' + (T - 2) + '" class="tick" text-anchor="end">万円</text>');
+    out.push('<text x="' + (L - 6) + '" y="' + (T - 12) + '" class="tick" text-anchor="end">万円</text>');
     out.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Yp(0).toFixed(1) + '" y2="' + Yp(0).toFixed(1) + '" class="zero"/>');
     // 線は枠の上下で切る（印を動かしている間は枠を止めるので、線が枠を超えることがある。Q-610）
     out.push('<clipPath id="chart-clip"><rect x="0" y="' + T + '" width="' + W + '" height="' + (H - T - B) + '"/></clipPath><g clip-path="url(#chart-clip)">');
@@ -281,7 +281,7 @@
   var hold = null;       // 印（2 つとも）にフォーカスが在る間と引いている間は、この枠と目盛りのまま描く（軸の端を変えない。Q-579・Q-610）
   var marks = {
     retire: {
-      btn: $('retire-mark'), input: $('retire-age'), shift: true, view: null,   // view = 直近の { f: 枠と目盛り, r: 動かせる範囲 }（引くときに使う）
+      btn: $('retire-mark'), input: $('retire-age'), shift: true, tail: 'で退職', view: null,   // view = 直近の { f: 枠と目盛り, r: 動かせる範囲 }（引くときに使う）
       age: function (d) { return d.retireAge; },
       show: function (at, age, f) {
         var btn = this.btn, x = f.x(Math.min(at, f.a1));
@@ -292,7 +292,7 @@
       },
     },
     pension: {
-      btn: $('pension-mark'), input: $('p-start'), shift: false, view: null,
+      btn: $('pension-mark'), input: $('p-start'), shift: false, tail: 'から年金', view: null,
       name: document.querySelector('label[for="p-start"]').textContent.trim(),   // 印の名前は欄のラベルの字から
       age: function (d) { return d.pension.start; },
       show: function (at, age, f) {
@@ -309,11 +309,17 @@
   function scaleOf(f) { return $('chart').querySelector('svg').getBoundingClientRect().width / f.W; }
   function ageLabel(m, age, x, f) {
     var lab = m.btn.querySelector('.retire-mark-label'), s = scaleOf(f), text = RM.ageText(age);
-    lab.textContent = text;
+    lab.textContent = text + m.tail;
     m.btn.setAttribute('aria-valuetext', text);
     lab.style.setProperty('--dx', RM.labelShift(x * s, lab.offsetWidth / 2, f.L * s, f.W * s) + 'px');
   }
-  // 字は印の上。上に置くと図の箱の上へ出る時だけ、印の下に
+  // 退職の字は、縦の点線の上の端に（y = 押す所の中心）
+  function retireLabel(y, f) {
+    var btn = marks.retire.btn;
+    btn.dataset.vside = 't';
+    btn.style.setProperty('--up', (Math.min(f.H - f.B, Math.max(f.T, y)) - f.T) * scaleOf(f) + 'px');
+  }
+  // 年金の字は印の上。上に置くと図の箱の上へ出る時だけ、印の下に
   function labelSide(m, y, f) {
     var s = scaleOf(f), tap = m.btn.offsetHeight, lab = m.btn.querySelector('.retire-mark-label');
     m.btn.dataset.vside = Math.min(f.H - f.B, Math.max(f.T, y)) * s - (tap / 2 - 4) - lab.offsetHeight < 0 ? 'b' : 't';
@@ -342,7 +348,7 @@
     if (mk) {
       mR.btn.style.top = topOf(mk.y, f);
       mR.show(mk.at, mk.age, f);
-      labelSide(mR, mk.y, f);
+      retireLabel(mk.y, f);
     }
     if (pk) {
       mP.btn.style.top = topOf(pk.y, f);
@@ -352,7 +358,7 @@
     if (mk && pk) apart(mk, pk, f);
   }
   // 2 つの印の押す所と年齢の字のどれかが GAP px 未満に寄るなら、押す所だけを上（退職）と下（年金）に離す。丸とひし形は線の上のまま（--dy で戻す）。
-  // 字は退職を印の上・年金を印の下に。同じ年齢なら字は 1 枚で、ひし形を丸の中に描く（Q-579・Q-591）
+  // 字は退職を点線の上の端・年金を印の下に。同じ年齢なら字は 1 枚で、ひし形を丸の中に描く（Q-579・Q-591）
   function apart(mk, pk, f) {
     var bR = marks.retire.btn, bP = marks.pension.btn, svg = $('chart').querySelector('svg');
     var s = scaleOf(f), tap = bR.offsetWidth;
@@ -365,12 +371,13 @@
     if (!hit) return;
     var st = RM.stack(mk, pk, s, tap, GAP, { top: tap / 2 / s, bottom: svg.getBoundingClientRect().height / s - tap / 2 / s });
     var same = mk.age === pk.age;
-    [[bR, st.top, mk.y, same ? bR.dataset.vside : 't'], [bP, st.bottom, pk.y, 'b']].forEach(function (r) {
+    [[bR, st.top, mk.y, 't'], [bP, st.bottom, pk.y, 'b']].forEach(function (r) {
       r[0].style.top = (r[1] / f.H * 100) + '%';
       r[0].style.setProperty('--dy', (Math.min(f.H - f.B, Math.max(f.T, r[2])) - r[1]) * s + 'px');
       r[0].dataset.split = same ? 'same' : 'near';
       r[0].dataset.vside = r[3];
     });
+    retireLabel(st.top, f);
     lP.hidden = same;
   }
   function runNow() {
@@ -443,7 +450,7 @@
   function setai(persons) { return persons <= 1 ? '単身世帯' : '2 人以上の世帯'; }
   // 上限が出ない時に、答えのすぐ下へ出す前提（Q-2334）: 1 年目の生活費と昇給率。値の出どころは「前提」の一覧に
   function renderPremises(d, first) {
-    $('pre-living').textContent = '月' + manN(first.parts.living / 12 / 10000) + '万円';
+    $('pre-living').textContent = $('short-living').textContent = '月' + manN(first.parts.living / 12 / 10000) + '万円';
     $('pre-raise').textContent = d.raise + '%';
   }
   // 前提のリンク: 欄の在る折りたたみを開いて、その欄へ
@@ -472,8 +479,8 @@
   // 今の額のままで、残高がいちばん少ない年
   function lowest(rows) { return rows.reduce(function (a, r) { return r.balance < a.balance ? r : a; }); }
   // 答えの面の字。大きい数字は、100 歳（何歳まで見るか）で貯蓄をちょうど使い切る家賃・返済の月額。
-  // 住まいの額が 0 円でも尽きる時は、その年齢。それが今の年齢なら、額が 0 円の時に 1 年目に足りない額
-  // now は今の額のままなら尽きる年齢か 1 年に足りない額（残る時は内訳の end）、next は支出が 1 割多い時の額、low は貯蓄がいちばん少なくなる年（始まりの年なら出さない）
+  // 住まいの額が 0 円でもなくなる時は、その年齢。それが今の年齢なら、額が 0 円の時に 1 年目に足りない額
+  // now は今の額のままならなくなる年齢か 1 年に足りない額（残る時は内訳の end）、next は支出が 1 割多い時の額、low は貯蓄がいちばん少なくなる年（始まりの年なら出さない）
   function face(d, sm, L, rows) {
     var rent = d.housing.type === 'rent', what = rent ? '家賃' : '返済', lim = L.amount !== null, keep = sm.negAge === null, low = lowest(rows);
     var first = rows[0], short = !lim && L.zero.negAge === d.age;
@@ -482,16 +489,16 @@
     var x = L.exp10;
     return {
       tag: lim ? '固定資産税と修繕を含まない額' : '固定資産税と修繕は、計算に入れていない。',   // 持ち家でその欄が空の間だけ出す
-      lead: !lim ? what + 'が0円でも、' + (short ? '1年目から足りない' : '貯蓄が尽きる年齢')
-        : L.capped ? d.endAge + '歳でも貯蓄が残る' + what + '、月' : d.endAge + '歳で貯蓄を使い切る' + what + 'の目安、月',
+      lead: !lim ? what + 'が0円でも、' + (short ? '1年目から足りない' : '貯蓄がなくなる年齢')
+        : d.endAge + '歳まで貯蓄がもつ' + what + 'の目安、月',
       num: lim ? manN(L.amount) : short ? zeroShort : String(L.zero.negAge),
       unit: lim ? (L.capped ? '万円以上' : '万円') : short ? '万円/年' : '歳',
-      now: keep || (!lim && !(L.current > 0)) ? null : short ? [pre, '1年に' + man(-first.net) + '万円', '足りない。'] : [pre, sm.negAge + '歳', 'で貯蓄が尽きる。'],
-      next: !lim || x.capped ? null : x.amount === null ? [what + 'が0円', 'でも尽きる。'] : ['月' + manN(x.amount) + '万円', 'まで。'],
+      now: keep || (!lim && !(L.current > 0)) ? null : short ? [pre, '1年に' + man(-first.net) + '万円', '足りない。'] : [pre, sm.negAge + '歳', 'で貯蓄がなくなる。'],
+      next: !lim || x.capped ? null : x.amount === null ? [what + 'が0円', 'でも貯蓄がなくなる。'] : ['月' + manN(x.amount) + '万円', 'まで。'],
       end: keep ? [pre + d.endAge + '歳で', (end === '0' ? '1万円未満' : end + '万円') + '残る'] : null,
       low: keep && low.age !== first.age ? [low.age + '歳', man(low.balance) + '万円'] : null,
-      what: short ? '額' : '年齢',
-      bar: lim ? what + 'の目安 月' + manN(L.amount) + (L.capped ? '万円以上' : '万円') : what + 'が0円でも、' + (short ? '1年に' + zeroShort + '万円足りない' : L.zero.negAge + '歳で尽きる'),
+      short: short,
+      bar: lim ? what + 'の目安 月' + manN(L.amount) + (L.capped ? '万円以上' : '万円') : what + 'が0円でも、' + (short ? '1年に' + zeroShort + '万円足りない' : L.zero.negAge + '歳で貯蓄がなくなる'),
     };
   }
   function missing() {
@@ -505,6 +512,7 @@
     $('chart-sec').hidden = $('scen-box').hidden = $('rows').hidden = !ok;
     document.querySelectorAll('.lim-row').forEach(function (e) { e.hidden = !lim; });
     $('premises').hidden = !ok || lim;
+    $('premise-short').hidden = true;
     $('kid-lim-box').hidden = !ok || !res.limit.kids.length;
     $('csv').disabled = $('print').disabled = !ok;
     // 持ち家で固定資産税と修繕が空の間は、答えがそれを含まない額であることを数字の下に出す（Q-2204）
@@ -512,11 +520,11 @@
     $('r-say').hidden = ok;
     if (!ok) {
       $('r-cond').textContent = '';
-      $('r-lead').textContent = val('end-age') + '歳で貯蓄を使い切る' + (radio('house') === 'own' ? '返済' : '家賃') + 'の目安、月';
+      $('r-lead').textContent = val('end-age') + '歳まで貯蓄がもつ' + (radio('house') === 'own' ? '返済' : '家賃') + 'の目安、月';
       V3.num('result', '—', '');
       $('now').hidden = $('next').hidden = true;
       var miss = missing();
-      $('r-say').textContent = depsOk ? (miss.length ? miss.join('と') + 'を入れると出ます。' : '入力の値を確かめてください。') : '制度の計算の部品を読み込めませんでした。ページを開き直してください。';
+      $('r-say').textContent = depsOk ? (miss.length ? miss.join('と') + 'を入れると出ます。' : '入力した値を確認してください。') : '計算に使うデータを読み込めませんでした。ページを開き直してください。';
       $('years').innerHTML = ''; $('basis').innerHTML = '<li>—</li>';
       bar.set('');
       return;
@@ -524,7 +532,7 @@
     var d = res.input, base = res.scenarios[0], sm = base.summary, L = res.limit;
     var what = d.housing.type === 'rent' ? '家賃' : '返済';
     var F = face(d, sm, L, base.rows), course = $('kids-univ');
-    $('r-cond').textContent = condText(d, course.value === 'mix' ? '進路は子ごと' : course.options[course.selectedIndex].text);
+    $('r-cond').textContent = condText(d, course.value === 'mix' ? '進路は子どもごと' : course.options[course.selectedIndex].text);
     $('r-lead').textContent = F.lead;
     $('result-tag').textContent = F.tag;
     V3.num('result', F.num, F.unit);
@@ -532,7 +540,7 @@
     ['now-pre', 'now-val', 'now-post'].forEach(function (id, i) { $(id).textContent = F.now ? F.now[i] : ''; });
     $('next').hidden = !F.next;
     ['next-val', 'next-post'].forEach(function (id, i) { $(id).textContent = F.next ? F.next[i] : ''; });
-    $('pre-what').textContent = F.what;
+    if (!lim) { $('premises').hidden = F.short; $('premise-short').hidden = !F.short; }
     // 内訳の頭: 残る額と、貯蓄がいちばん少なくなる年
     [['k-end', F.end], ['k-low', F.low && ['貯蓄がいちばん少ない' + F.low[0], F.low[1]]]].forEach(function (r) {
       $(r[0]).hidden = $(r[0] + '-l').hidden = !r[1];
@@ -556,8 +564,9 @@
     renderChart(res);
     $('legend').innerHTML = '<span class="lg lg-0">実線：今の' + what + ' ' + manM(L.current) + '</span>' +
       (L.rows ? '<span class="lg lg-1">破線：目安 ' + limText(L) + '</span>' : '') +
-      (sm.negAge !== null ? '<span class="lg lg-neg">赤：0 を切った年</span>' : '');
-    $('scen').innerHTML = '<thead><tr><th scope="col">前提</th><th scope="col">尽きる年齢</th><th scope="col">60歳の貯蓄</th><th scope="col">' + d.endAge + '歳の貯蓄</th></tr></thead><tbody>' +
+      (sm.negAge !== null ? '<span class="lg lg-neg">赤：貯蓄がマイナスの年</span>' : '');
+    $('h-scen').textContent = res.scenarios.length > 2 ? '支出や利回りが変わった時' : '支出が増えた時';
+    $('scen').innerHTML = '<thead><tr><th scope="col">前提</th><th scope="col">貯蓄が<wbr>なくなる年齢</th><th scope="col">60歳の貯蓄</th><th scope="col">' + d.endAge + '歳の貯蓄</th></tr></thead><tbody>' +
       res.scenarios.map(function (x) {
         var q = x.summary;
         return '<tr><th scope="row">' + x.label + '</th><td>' + (q.negAge === null ? 'なし' : q.negAge + ' 歳') + '</td><td>' + (d.age > 60 ? '—' : manYen(q.at60)) + '</td><td' + (q.last.balance < 0 ? ' class="neg"' : '') + '>' + manYen(q.last.balance) + '</td></tr>';

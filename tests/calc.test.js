@@ -485,12 +485,12 @@ test('片働き・子 2 人・家賃 0 円でも 0 を切る世帯: 生活費は
   const { res, text } = premises({});
   assert.equal(res.limit.amount, null);
   assert.equal(res.limit.zero.negAge, 53);
-  assert.deepEqual(text, { 'pre-living': '月26.4万円', 'pre-raise': '0%' });
+  assert.deepEqual(text, { 'pre-living': '月26.4万円', 'short-living': '月26.4万円', 'pre-raise': '0%' });
 });
 
 test('生活費と昇給率を入れた人には、入れた値を出す', needSeido, () => {
   const { text } = premises({ living: '22', raise: '1' });
-  assert.deepEqual(text, { 'pre-living': '月22万円', 'pre-raise': '1%' });
+  assert.deepEqual(text, { 'pre-living': '月22万円', 'short-living': '月22万円', 'pre-raise': '1%' });
 });
 
 test('答えの面の中に在り、上限が出る時は隠れる。リンクの先の欄は折りたたみの中に在る', () => {
