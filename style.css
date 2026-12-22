@@ -234,39 +234,26 @@ table.src td:nth-child(2) { font-variant-numeric: tabular-nums; }
 /* ===========================
    v3 の皮（skin-v3.css）に無い、この頁の行（同じ規則がほかの頁にも要る時は皮へ上げる）
    =========================== */
-/* 2 つから選ぶ欄: 名前の右に、数字の箱と右の線を揃えて */
-.v3-f > .flabel { font-size: 18px; font-weight: 700; }
-.v3-f .seg { flex-wrap: nowrap; }
-.v3-f .seg label { min-height: 48px; white-space: nowrap; font-size: 17px; border: 2px solid var(--input-border); }
-.v3-f .seg label:has(input:checked) { border-color: var(--field-ink); }
-.v3-f .seg input { width: 1.25rem; height: 1.25rem; accent-color: var(--field-ink); }
-.v3-f.is-seg .v3-v { align-items: center; }
-/* 字の欄（生まれた年）: 選ぶ欄と同じ箱 */
-html .v3-v.is-sel input[type="text"] { flex: 1; min-width: 0; height: 56px; font-size: 22px; font-weight: 700; border: 2px solid var(--input-border); border-radius: var(--radius); padding: 0 12px; background: var(--bg); }
 html .v3-v:is(.is-sel, .is-short) i { min-width: 3.4em; text-align: left; }
 #f-own > .v3-f:first-child { border-top: 1px solid var(--border); }
 #result-tag { margin-bottom: 8px; }
 .v3-out .v3-second { margin-top: 4px; }
 .v3-sec > h2 > span { display: inline-block; }
-/* 条件の行と「何の額か」を別の行に。額は途中で折らない */
-.v3-lead > #r-lead { display: block; }
 .v3-lead { text-wrap: balance; }   /* 条件の終わりの 1 語だけを次の行に落とさない */
-.v3-out .v3-rows dd { white-space: nowrap; }   /* 数字を単位の前で折らない */
 .v3-second > span { display: inline-block; }
-@media (max-width: 800px) {
+@media (max-width: 960px) {
   html .v3-out .v3-second { margin-bottom: 4px; }
   html .v3-out .v3-rows { margin-top: 8px; }
-  html .v3-v.is-sel input[type="text"] { height: 48px; font-size: 20px; }
 }
+@media (min-width: 801px) { #chart { margin-top: var(--sp-6); } }   /* 図の上の印と見出しの間 */
+@media (min-width: 961px) and (max-width: 1100px) { table.scen :is(th, td) { padding-left: 5px; padding-right: 5px; } }   /* 2 列の狭い側で、額を横に送らない */
 @media (max-width: 400px) {
   table.years { font-size: 13px; }
   table.years :is(th, td) { padding-left: 2px; padding-right: 2px; }
 }
 @media (max-width: 374px) {
-  .v3-f > .flabel { font-size: 16px; }
-  html .v3-in .v3-v input[type="number"] { width: 104px; padding: 0 6px; font-size: 22px; }   /* 名を 2 行までに収める */
   table.scen { font-size: 14px; }
   table.years { font-size: 11.5px; }
   table.years :is(th, td) { padding-left: 1px; padding-right: 1px; }
-  .v3-f.is-seg > :is(.flabel, .v3-v) { grid-column: 1 / -1; }
 }
+@media (max-width: 359px) { html body .v3-opt > summary .opt-state { max-width: 38%; } }   /* 名前を 2 行に収める */

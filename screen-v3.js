@@ -1,6 +1,7 @@
 /* v3 の皮の頁の動き（yorozu-plans DESIGN.md 4.2・SCREEN.md 1.1「v3 の頁」）。計算にはかかわらない。
    正本は youheioonuki.github.io の tools/common/v3/screen-v3.js。各ツールの screen-v3.js はその写し（tools/sync-common.mjs で配る。手で直さない）
    - ScreenV3.num(id, 字, 単位): 答えの数字を書く。字の数で大きさの段を決める（7 字まで・8〜9 字・10 字以上・数字でない）
+   - ScreenV3.word(id, 語か日付): 答えが額でない頁の、語 1 つ・日付 1 つを書く。全角 5 字の幅まで（加入の対象・12月23日）は数字と同じ大きさ、8 字までは 1 段小さく
    - ScreenV3.bar(id, [額, 額]): 帯の幅を本当の割合にする。2 つ目の字はいつも帯の下、1 つ目の字は入らない時だけ下へ出す（is-out）
    - ScreenV3.example(id, 真偽): 人が触っていない例の値の欄に印を付ける・外す（単位の隣に「例」、数字はうすい字）
    - ScreenV3.sync(): つまみ（<input type="range" data-for="数字の箱の id">）を、数字の箱の今の値に合わせる。画面が箱に値を書いた後に呼ぶ
@@ -9,7 +10,8 @@
 (function (root) {
   'use strict';
   function lenOf(t) { return /^[約−-]?[\d,.]+$/.test(t) ? (t.length <= 7 ? 's' : t.length <= 9 ? 'm' : 'l') : 't'; }
-  var api = { lenOf: lenOf };
+  function wordLen(t) { return t.replace(/\D/g, '').length * 0.6 + t.replace(/\d/g, '').length <= 5 ? 'w' : 't'; }   // 全角の字を 1、数字を 0.6 と数えた幅
+  var api = { lenOf: lenOf, wordLen: wordLen };
   root.ScreenV3 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -19,6 +21,13 @@
     if (e.textContent !== text) e.textContent = text;
     box.setAttribute('data-len', lenOf(text));
     u.textContent = lenOf(text) === 't' ? '' : unit;
+  };
+
+  api.word = function (id, text) {
+    var e = document.getElementById(id), box = e.parentNode;
+    if (e.textContent !== text) e.textContent = text;
+    box.setAttribute('data-len', wordLen(text));
+    box.querySelector('small').textContent = '';
   };
 
   var bars = {};
@@ -48,8 +57,9 @@
     b.classList.toggle('is-ex', on);
   };
 
-  // 紙: 何も入れていない「くわしく」は、名と「なし」の 1 行だけにする
+  // 紙: 何も入れていない「くわしく」は、名と「なし」の 1 行だけにする。空の日付・年月の欄は出さない（is-blank）
   function none() {
+    Array.prototype.forEach.call(document.querySelectorAll('.v3-tool input:is([type="date"], [type="month"])'), function (b) { b.classList.toggle('is-blank', !b.value); });
     Array.prototype.forEach.call(document.querySelectorAll('.v3-opt'), function (d) {
       var s = d.querySelector('.opt-state');
       d.classList.toggle('is-none', !!s && /^(入力なし|なし|変わらない|直接入れる|0 人)$/.test(s.textContent.trim()));
@@ -75,8 +85,8 @@
     b.addEventListener('focus', function () { b.select(); });
   });
 
-  // 内訳の行: 広い幅では開いて出す（SCREEN 1.1。800px 以下は畳む）
-  var wide = root.matchMedia('(min-width: 801px)');
+  // 内訳の行: 広い幅では開いて出す（SCREEN 1.1。960px 以下は畳む）
+  var wide = root.matchMedia('(min-width: 961px)');
   function rows() { Array.prototype.forEach.call(document.querySelectorAll('.v3-rows'), function (d) { d.open = wide.matches; }); }
   rows();
   wide.addEventListener('change', rows);
