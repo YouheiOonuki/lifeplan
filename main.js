@@ -451,12 +451,15 @@
         return '<tr' + (r.balance < 0 ? ' class="neg"' : '') + '><td>' + r.year + '</td><td>' + r.age + '</td><td>' + man(r.income) + '</td><td>' + man(r.expense) + '</td><td>' + man(r.net) + '</td><td>' + man(r.balance) + '</td></tr>';
       }).join('') + '</tbody><tfoot><tr><td colspan="6">単位：万円（四捨五入）。くわしい内訳は CSV に。</td></tr></tfoot>';
     var th = res.takeHome, pn = res.pension, c = res.ctx;
+    var pct1 = function (r) { return (r * 100).toFixed(1) + '%'; };
+    // 所得金額調整控除で率の見える字が変わる人だけ、23 歳未満の子がいる年の率を添える
+    var choseiRate = function (a, b) { return pct1(b.rate) !== pct1(a.rate) ? '、23 歳未満の子がいる年は ' + pct1(b.rate) : ''; };
     var li = [];
     li.push('入力: あなた ' + d.age + ' 歳・年収 ' + d.income + ' 万円' + (d.spouse.has ? '・配偶者あり（年収 ' + (d.spouse.income || 0) + ' 万円）' : '・配偶者なし') +
       '・子 ' + d.kids.length + ' 人・' + (d.housing.type === 'rent' ? '賃貸（家賃 月 ' + d.housing.rent + ' 万円）' : '持ち家（返済 月 ' + d.housing.loan + ' 万円・あと ' + d.housing.loanYears + ' 年）') +
       '・貯蓄 ' + (d.savings || 0) + ' 万円');
-    li.push('あなたの手取り率 ' + (th.self.rate * 100).toFixed(1) + '%（年収 ' + manYen(th.self.gross) + ' のとき。制度の計算機の手取りの計算）');
-    if (d.spouse.has) li.push('配偶者の手取り率 ' + (th.spouse.rate * 100).toFixed(1) + '%');
+    li.push('あなたの手取り率 ' + (th.self.rate * 100).toFixed(1) + '%（年収 ' + manYen(th.self.gross) + ' のとき。制度の計算機の手取りの計算）' + choseiRate(th.self, th.selfChosei));
+    if (d.spouse.has) li.push('配偶者の手取り率 ' + (th.spouse.rate * 100).toFixed(1) + '%' + choseiRate(th.spouse, th.spouseChosei));
     li.push('あなたの年金 ' + manYen(c.pensionSelf) + '／年（' + d.pension.start + ' 歳から' + (d.pension.self === null ? '。基礎年金は満額、厚生年金は ' + pn.self.months + ' か月で概算' : '') + '）、手取り率 ' + (c.netRateSelf * 100).toFixed(1) + '%');
     if (d.spouse.has) li.push('配偶者の年金 ' + manYen(c.pensionSpouse) + '／年、手取り率 ' + (c.netRateSpouse * 100).toFixed(1) + '%');
     li.push('1 年目の生活費 ' + manYen(base.rows[0].parts.living) + '（' + (d.living === null ? '家計調査の平均から住まい・医療・教育を引いた額、' + base.rows[0].persons + ' 人' : '入力') + '）');

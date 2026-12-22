@@ -42,7 +42,7 @@ function zeroInput(extra) {
     pension: { self: 0 }, living: 0, medical: 0,
   }, extra);
 }
-const ZERO_CTX = { year: Y, takeHomeSelf: 0, takeHomeSpouse: 0, pensionSelf: 0, pensionSpouse: 0, netRateSelf: 1, netRateSpouse: 1 };
+const ZERO_CTX = { year: Y, takeHomeSelf: 0, takeHomeSpouse: 0, takeHomeSelfChosei: 0, takeHomeSpouseChosei: 0, pensionSelf: 0, pensionSpouse: 0, netRateSelf: 1, netRateSpouse: 1 };
 
 test('検算 (a) 収入 0・支出 0・資産 1,000万・利回り 0 → 100 歳まで 1,000万のまま', () => {
   const d = Calc.normalizeInput(zeroInput({ savings: 1000 }), Y);
@@ -88,6 +88,42 @@ test('検算 (d) 年収 500万・独身・賃貸 8万の最小入力で結果が
   assert.ok(Math.abs(r.ctx.takeHomeSelf - direct) <= 0.005, `${r.ctx.takeHomeSelf} と ${direct}`);
   // 1 年目の勤労の収入 ＝ 年収 × 手取り率
   assert.equal(r.scenarios[0].rows[0].work, Math.round(5000000 * r.ctx.takeHomeSelf));
+});
+
+// 所得金額調整控除（D1936）: 給与 850 万円超で、12 月 31 日に 23 歳未満の子がいる年だけ
+const worksOf = (raw, D) => { const r = Calc.run(raw, D, Y); return { r, w: r.scenarios[0].rows.map((x) => x.work) }; };
+const RICH = (extra) => Object.assign({ age: 40, income: 1000, housing: { type: 'rent', rent: 8 } }, extra);
+
+test('所得金額調整控除: 年収 1,000 万円・子 1 人は、子が 22 歳の年まで手取りが 45,700 円多く、23 歳の年から元の率', needSeido, () => {
+  const D = deps();
+  const { r, w } = worksOf(RICH({ kids: [{ birth: Y - 20 }] }), D);
+  assert.equal(r.takeHome.selfChosei.net - r.takeHome.self.net, 45700);
+  assert.equal(w[0] - w[3], 45700);      // 子 20 歳の年と 23 歳の年
+  assert.equal(w[2], w[0]);              // 22 歳の年はまだ入る
+  assert.equal(w[3], Math.round(10000000 * r.ctx.takeHomeSelf));
+});
+
+test('所得金額調整控除: 子が生まれる年から入り、2 人なら下の子が 22 歳の年まで続く', needSeido, () => {
+  const D = deps();
+  const { r, w } = worksOf(RICH({ age: 25, kids: [{ birth: Y + 2 }, { birth: Y + 5 }] }), D);
+  const base = Math.round(10000000 * r.ctx.takeHomeSelf), up = Math.round(10000000 * r.ctx.takeHomeSelfChosei);
+  assert.ok(up > base);
+  w.forEach((v, t) => { if (25 + t < 65) assert.equal(v, t >= 2 && t <= 27 ? up : base, `${t} 年後`); });
+});
+
+test('所得金額調整控除: 配偶者の給与が 850 万円を超えれば配偶者にも入る。850 万円ちょうど・子なし・23 歳以上の子だけでは変わらない', needSeido, () => {
+  const D = deps();
+  const sp = Calc.run(RICH({ income: 500, spouse: { has: true, income: 900 }, kids: [{ birth: Y - 5 }] }), D, Y).ctx;
+  assert.equal(sp.takeHomeSelfChosei, sp.takeHomeSelf);
+  assert.ok(sp.takeHomeSpouseChosei > sp.takeHomeSpouse);
+  const both = Calc.run(RICH({ spouse: { has: true, income: 900 }, kids: [{ birth: Y - 5 }] }), D, Y).ctx;
+  assert.ok(both.takeHomeSelfChosei > both.takeHomeSelf && both.takeHomeSpouseChosei > both.takeHomeSpouse);
+  const line = Calc.run(RICH({ income: 850, kids: [{ birth: Y - 5 }] }), D, Y).ctx;
+  assert.equal(line.takeHomeSelfChosei, line.takeHomeSelf);
+  const none = Calc.run(RICH(), D, Y).ctx;
+  assert.equal(none.takeHomeSelfChosei, none.takeHomeSelf);
+  const grown = worksOf(RICH({ kids: [{ birth: Y - 23 }] }), D);
+  assert.equal(grown.w[0], Math.round(10000000 * grown.r.ctx.takeHomeSelf));
 });
 
 test('必須の 4 項目がそろうまで結果を出さない', () => {

@@ -4,7 +4,8 @@
 // 年ごとに、本人が「何歳まで見るか」（既定 100 歳）になる年まで:
 //   年末の残高 ＝ 年初の残高 ×（1 ＋ 利回り）＋ その年の収入 − その年の支出   （利回りは年初の残高がプラスのときだけ掛ける）
 // 手取り・税・社会保険料の計算は seido-keisan の lib/*.js をそのまま呼ぶ（deps。値も計算も写さない）:
-//   働いている間の手取り率  lib/take-home.js の calc（その年収のときの手取り ÷ 年収 を 1 回だけ計算）
+//   働いている間の手取り率  lib/take-home.js の calc（その年収のときの手取り ÷ 年収。今の年収と家族で 1 回計算し、
+//                           給与が 850 万円を超える人は、23 歳未満の子がいる年に所得金額調整控除を入れた率を使う）
 //   年金の手取り率          lib/nenmatsu.js の kisoKojo・sokusan、lib/tax2026.js の復興特別所得税、
 //                           lib/juminzei-values.js・lib/juminzei.js の基礎控除・税率・均等割・非課税の基準
 //   標準報酬月額            lib/ikukyu.js の hyojunFromSalary・hyojunKounen
@@ -238,7 +239,8 @@
   }
 
   // ---------- 働いている間の手取り率 ----------
-  /** 年収 gross（円）のときの手取り ÷ 年収。seido-keisan の lib/take-home.js をそのまま使う（2,000万円を超える分は 2,000万円の率） */
+  /** 年収 gross（円）のときの手取り ÷ 年収。seido-keisan の lib/take-home.js をそのまま使う（2,000万円を超える分は 2,000万円の率）。
+   *  o.chosei は 23 歳未満の子がいる年の率（850 万円を超える給与に所得金額調整控除を入れる） */
   function takeHomeRate(gross, o, deps) {
     if (!(gross > 0)) return { rate: 0, net: 0, gross: 0 };
     var T = deps.TakeHome, TAX = deps.TaxValues, TV = deps.TakeHomeValues;
@@ -246,16 +248,22 @@
     var r = T.calc({
       period: 'year', amount: g, bonus: 0, over40: o.age >= 40 && o.age < 65,
       spouse: { has: !!o.spouseHas, income: o.spouseIncome || 0 },
-      kids: o.kids || { u16: 0, a16: 0, a19: 0 }, juminNow: 'same',
-    });
+      kids: o.kids || { u16: 0, a16: 0, a19: 0 }, juminNow: 'same', choseiFamily: !!o.chosei,
+    }, o.chosei ? { chosei: 'auto' } : undefined);
     if (!r.ready) return { rate: 0, net: 0, gross: g };
     return { rate: r.year.net / r.gross, net: r.year.net, gross: r.gross, detail: r.year };
+  }
+
+  /** その年の 12 月 31 日に 23 歳未満の子がいるか（所得金額調整控除の年齢の線。租税特別措置法 41 条の 3 の 11） */
+  function hasChildUnder23(kids, year) {
+    return kids.some(function (c) { var a = year - c.birth; return a >= 0 && a <= 22; });
   }
 
   // ---------- 1 本の筋書きを年ごとに計算する（deps を使わない。率は ctx で受け取る） ----------
   /**
    * @param d   normalizeInput の結果
-   * @param ctx { year, takeHomeSelf, takeHomeSpouse, pensionSelf, pensionSpouse, netRateSelf, netRateSpouse }
+   * @param ctx { year, takeHomeSelf, takeHomeSpouse, takeHomeSelfChosei, takeHomeSpouseChosei, pensionSelf, pensionSpouse, netRateSelf, netRateSpouse }
+   *            takeHome*Chosei は 23 歳未満の子がいる年の手取り率（所得金額調整控除を入れたもの）
    *            pension* は受け取り始めた年からの年額（円、増減の率を掛けたあと）
    * @param sc  { expenseMul: 1, housingMul: 住まいの額（家賃・更新料・返済）に掛ける倍率（既定は expenseMul）, rate: 利回り（%） }
    */
@@ -276,8 +284,9 @@
       var grow = Math.pow(1 + raise, t);
       // 収入
       var work = 0, pension = 0, other = 0;
-      if (age < d.retireAge) work += Math.round(yen(d.income) * grow * f * ctx.takeHomeSelf);
-      if (spAge !== null && spAge < d.retireAge) work += Math.round(yen(d.spouse.income) * grow * f * ctx.takeHomeSpouse);
+      var chosei = hasChildUnder23(d.kids, year);
+      if (age < d.retireAge) work += Math.round(yen(d.income) * grow * f * (chosei ? ctx.takeHomeSelfChosei : ctx.takeHomeSelf));
+      if (spAge !== null && spAge < d.retireAge) work += Math.round(yen(d.spouse.income) * grow * f * (chosei ? ctx.takeHomeSpouseChosei : ctx.takeHomeSpouse));
       if (age >= d.pension.start) pension += Math.round(ctx.pensionSelf * f * ctx.netRateSelf);
       if (spAge !== null && spAge >= d.pension.start) pension += Math.round(ctx.pensionSpouse * f * ctx.netRateSpouse);
       if (age === d.retireAge) other += Math.round(yen(d.severance) * f);
@@ -412,8 +421,14 @@
       else if (a >= 19 && a <= 22) kidsAt.a19++;
     });
     var spAge = d.spouse.has ? (d.spouse.age !== null ? d.spouse.age : d.age) : null;
-    var self = takeHomeRate(yen(d.income), { age: d.age, spouseHas: d.spouse.has, spouseIncome: yen(d.spouse.income), kids: kidsAt }, deps);
-    var sp = d.spouse.has ? takeHomeRate(yen(d.spouse.income), { age: spAge }, deps) : { rate: 0, net: 0, gross: 0 };
+    var optSelf = { age: d.age, spouseHas: d.spouse.has, spouseIncome: yen(d.spouse.income), kids: kidsAt }, optSp = { age: spAge };
+    var none = { rate: 0, net: 0, gross: 0 };
+    var self = takeHomeRate(yen(d.income), optSelf, deps);
+    var sp = d.spouse.has ? takeHomeRate(yen(d.spouse.income), optSp, deps) : none;
+    // 23 歳未満の子がいる年の率。控除は夫婦のどちらの給与にも、それぞれ 850 万円を超えれば入る
+    var withChosei = function (o) { return Object.assign({ chosei: true }, o); };
+    var selfC = d.kids.length ? takeHomeRate(yen(d.income), withChosei(optSelf), deps) : self;
+    var spC = d.kids.length && d.spouse.has ? takeHomeRate(yen(d.spouse.income), withChosei(optSp), deps) : sp;
     var factor = startFactor(d.pension.start, deps);
     var estSelf = pensionEstimate({ income: yen(d.income), birthYear: year - d.age, joinAge: d.pension.joinAge, retireAge: d.retireAge }, deps);
     var estSp = d.spouse.has ? pensionEstimate({ income: yen(d.spouse.income), birthYear: year - spAge, joinAge: d.pension.joinAge, retireAge: d.retireAge }, deps) : null;
@@ -422,13 +437,14 @@
     var nSelf = pensionNet(pSelf, deps), nSp = pensionNet(pSp, deps);
     var ctx = {
       year: year, takeHomeSelf: self.rate, takeHomeSpouse: sp.rate,
+      takeHomeSelfChosei: selfC.rate, takeHomeSpouseChosei: spC.rate,
       pensionSelf: pSelf, pensionSpouse: pSp,
       netRateSelf: d.pension.netRate !== null ? d.pension.netRate / 100 : nSelf.rate,
       netRateSpouse: d.pension.netRate !== null ? d.pension.netRate / 100 : nSp.rate,
     };
     return {
       ctx: ctx,
-      takeHome: { self: self, spouse: sp },
+      takeHome: { self: self, spouse: sp, selfChosei: selfC, spouseChosei: spC },
       pension: { self: estSelf, spouse: estSp, factor: factor, netSelf: nSelf, netSpouse: nSp },
     };
   }
