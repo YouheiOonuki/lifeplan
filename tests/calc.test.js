@@ -489,7 +489,7 @@ test('片働き・子 2 人・家賃 0 円でも 0 を切る世帯: 生活費は
   assert.equal(res.limit.amount, null);
   assert.equal(res.limit.zero.negAge, 53);
   assert.deepEqual(text, {
-    'pre-living': '月 26.4 万円', 'pre-living-src': '家計調査の平均（4 人。住まい・医療・教育を除く）',
+    'pre-living': '月 26.4 万円', 'pre-living-src': '家計調査の平均（2 人以上の世帯。住まい・医療・教育を除く）',
     'pre-raise': '0%', 'pre-raise-src': '昇給を見ていない',
   });
 });
