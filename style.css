@@ -167,6 +167,12 @@ fieldset.kid legend { font-weight: 700; padding: 0 0 var(--sp-1); }
 /* 年金を受け取り始める年齢の印（Q-579）: 当たりと動きは退職の印と同じ箱。形はひし形（退職の丸と形で見分ける）。字は年齢だけ（Q-591） */
 .pension-mark-dot { width: 1rem; height: 1rem; transform: rotate(45deg); background: var(--card); border: 3px solid var(--accent); }
 .pension-mark:hover .pension-mark-dot, .pension-mark:active .pension-mark-dot { background: var(--accent); }
+/* 2 つの印が寄る年齢: 押す所は上下に離し、丸とひし形は線の上に（--dy）。同じ年齢なら、ひし形を丸の中に */
+.retire-mark[data-split] .retire-mark-dot { transform: translateY(var(--dy)); }
+.retire-mark[data-split] .pension-mark-dot { transform: translateY(var(--dy)) rotate(45deg); }
+.retire-mark[data-split="same"] .pension-mark-dot { width: 0.5rem; height: 0.5rem; background: var(--accent); border: 0; }
+.retire-mark[data-split][data-vside="t"] .retire-mark-label { bottom: calc(50% - var(--dy) + 13px); }
+.retire-mark[data-split][data-vside="b"] .retire-mark-label { top: calc(50% + var(--dy) + 13px); }
 .legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-s); color: var(--muted); }
 .lg-neg { color: var(--error); font-weight: 700; }
 
@@ -242,6 +248,7 @@ html .v3-v:is(.is-sel, .is-short) i { min-width: 3.4em; text-align: left; }
 .v3-sec > h2 > span { display: inline-block; }
 /* 条件の行と「何の額か」を別の行に。額は途中で折らない */
 .v3-lead > #r-lead { display: block; }
+.v3-lead { text-wrap: balance; }   /* 条件の終わりの 1 語だけを次の行に落とさない */
 .v3-out .v3-rows dd { white-space: nowrap; }   /* 数字を単位の前で折らない */
 .v3-second > span { display: inline-block; }
 @media (max-width: 800px) {

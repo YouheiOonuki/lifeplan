@@ -74,16 +74,16 @@
         <div class="v3-out" id="result-card" tabindex="-1">
           <div class="v3-stick"><div class="v3-live" aria-live="polite">
             <p class="v3-lead"><span class="v3-cond" id="r-cond"></span><span id="r-lead"></span></p>
-            <p class="v3-num" id="result-main"><span id="result">—</span><small>万円まで</small></p>
+            <p class="v3-num" id="result-main"><span id="result">—</span><small>万円</small></p>
             <p class="v3-say" id="r-say" role="alert" hidden></p>
             <p id="result-tag" hidden>固定資産税と修繕を含まない額</p>
-            <p class="v3-next" id="next" hidden><span id="now-pre"></span><span><span id="now-at"></span><b id="now-val"></b><span id="now-post"></span></span></p>
+            <p class="v3-next" id="now" hidden><span id="now-pre"></span><span><b id="now-val"></b><span id="now-post"></span></span></p>
+            <p class="v3-next" id="next" hidden><span>支出が1割多いと、</span><span><b id="next-val"></b><span id="next-post"></span></span></p>
             <!-- 上限が出ない時だけ: 答えを決めている前提の値。押すと、それを替える欄へ（Q-2334） -->
-            <p class="v3-second" id="premises" hidden><span class="v3-nb">1年目の<a href="#living">生活費 <span id="pre-living">—</span></a>と、</span><span class="v3-nb"><a href="#raise">昇給率 <span id="pre-raise">—</span></a>で見た年齢。</span></p>
-            <p class="v3-second" id="low" hidden><span>いちばん少なくなるのは、</span><span id="low-at"></span></p>
+            <p class="v3-second" id="premises" hidden><span class="v3-nb">1年目の<a href="#living">生活費 <span id="pre-living">—</span></a>と、</span><span class="v3-nb"><a href="#raise">昇給率 <span id="pre-raise">—</span></a>で見た<span id="pre-what"></span>。</span></p>
             <details class="v3-rows" id="rows">
               <summary>内訳</summary>
-              <dl><dt id="k-diff-l" class="lim-row">今の額との差</dt><dd id="k-diff" class="lim-row">—</dd><dt class="lim-row">支出が1割多い時の上限</dt><dd id="k-lim10" class="lim-row">—</dd><dt id="k-60-l">60歳の時の貯蓄</dt><dd id="k-60">—</dd><dt>教育費の合計</dt><dd id="k-edu">—</dd></dl>
+              <dl><dt id="k-end-l">今の額なら、100歳で</dt><dd id="k-end">—</dd><dt id="k-low-l">いちばん少ない年</dt><dd id="k-low">—</dd><dt id="k-diff-l" class="lim-row">今の額との差</dt><dd id="k-diff" class="lim-row">—</dd><dt id="k-60-l">60歳の時の貯蓄</dt><dd id="k-60">—</dd><dt>教育費の合計</dt><dd id="k-edu">—</dd></dl>
             </details>
           </div></div>
         </div>
