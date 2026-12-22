@@ -397,10 +397,12 @@
   function limText(l) { return l.amount === null ? 'なし' : (l.capped ? manM(l.amount) + ' 以上' : manM(l.amount)); }
   var UNIV_ROW = { none: '大学なし', kokuritsu: '国立大学', bun: '私立大学（文系）', ri: '私立大学（理系）' };
 
+  // 家計調査の表は人数別でなく、単身か 2 人以上かと世帯主の年齢で分かれる（calc.js の livingMonthly と同じ分け方）
+  function setai(persons) { return persons <= 1 ? '単身世帯' : '2 人以上の世帯'; }
   // 上限が出ない時に、答えのすぐ下へ出す前提（Q-2334）: 1 年目の生活費と昇給率
   function renderPremises(d, first) {
     $('pre-living').textContent = manM(first.parts.living / 12 / 10000);
-    $('pre-living-src').textContent = d.living === null ? '家計調査の平均（' + first.persons + ' 人。住まい・医療・教育を除く）' : '入力した額';
+    $('pre-living-src').textContent = d.living === null ? '家計調査の平均（' + setai(first.persons) + '。住まい・医療・教育を除く）' : '入力した額';
     $('pre-raise').textContent = d.raise + '%';
     $('pre-raise-src').textContent = d.raise === 0 ? '昇給を見ていない' : '入力した率';
   }
@@ -484,7 +486,7 @@
     if (d.spouse.has) li.push(th.spouseYears ? '配偶者の手取り率 ' + yearsRate(th.spouseYears) : '配偶者の手取り率 ' + (th.spouse.rate * 100).toFixed(1) + '%' + choseiRate(th.spouse, th.spouseChosei));
     li.push('あなたの年金 ' + manYen(c.pensionSelf) + '／年（' + d.pension.start + ' 歳から' + (d.pension.self === null ? '。基礎年金は満額、厚生年金は ' + pn.self.months + ' か月で概算' : '') + '）、手取り率 ' + (c.netRateSelf * 100).toFixed(1) + '%');
     if (d.spouse.has) li.push('配偶者の年金 ' + manYen(c.pensionSpouse) + '／年、手取り率 ' + (c.netRateSpouse * 100).toFixed(1) + '%');
-    li.push('1 年目の生活費 ' + manYen(base.rows[0].parts.living) + '（' + (d.living === null ? '家計調査の平均から住まい・医療・教育を引いた額、' + base.rows[0].persons + ' 人' : '入力') + '）');
+    li.push('1 年目の生活費 ' + manYen(base.rows[0].parts.living) + '（' + (d.living === null ? '家計調査の平均から住まい・医療・教育を引いた額、' + setai(base.rows[0].persons) : '入力') + '）');
     li.push('1 年目の医療費 ' + manYen(base.rows[0].parts.medical) + '・住まい ' + manYen(base.rows[0].parts.housing + base.rows[0].parts.loan));
     li.push('利回り ' + d.rate + '%・物価の上昇率 ' + d.inflation + '%・昇給率 ' + d.raise + '%');
     li.push(Calc.checkedItem());

@@ -480,16 +480,16 @@ function premises(over) {
     kids: [2022, 2025].map((birth) => ({ birth, school: 'pub', univ: 'bun' })), housing: { type: 'rent', rent: '11' },
   }, over), deps(), Y), els = {};
   const $ = (id) => els[id] || (els[id] = { textContent: '' });
-  new Function('$', 'd', 'first', cut('manM') + cut('renderPremises') + 'renderPremises(d, first);')($, res.input, res.scenarios[0].rows[0]);
+  new Function('$', 'd', 'first', cut('manM') + cut('setai') + cut('renderPremises') + 'renderPremises(d, first);')($, res.input, res.scenarios[0].rows[0]);
   return { res, text: Object.fromEntries(Object.entries(els).map(([k, v]) => [k, v.textContent])) };
 }
 
-test('片働き・子 2 人・家賃 0 円でも 0 を切る世帯: 生活費は家計調査の平均の 4 人、昇給は見ていない', needSeido, () => {
+test('片働き・子 2 人・家賃 0 円でも 0 を切る世帯: 生活費は2 人以上の世帯の平均、昇給は見ていない', needSeido, () => {
   const { res, text } = premises({});
   assert.equal(res.limit.amount, null);
   assert.equal(res.limit.zero.negAge, 53);
   assert.deepEqual(text, {
-    'pre-living': '月 26.4 万円', 'pre-living-src': '家計調査の平均（4 人。住まい・医療・教育を除く）',
+    'pre-living': '月 26.4 万円', 'pre-living-src': '家計調査の平均（2 人以上の世帯。住まい・医療・教育を除く）',
     'pre-raise': '0%', 'pre-raise-src': '昇給を見ていない',
   });
 });
