@@ -129,6 +129,11 @@
           <p class="result-tag" id="result-tag" hidden>固定資産税と修繕を含まない額</p>
           <p class="result-sub" id="result-sub">4 項目を入れると出ます。</p>
         </div>
+        <!-- 上限が出ない時だけ: 答えを決めている前提の値と、それを替える欄（Q-2334） -->
+        <div class="kpis premises" id="premises" hidden>
+          <div class="kpi"><span class="kpi-l">生活費（1 年目）</span><span class="kpi-v" id="pre-living">—</span><span class="kpi-l" id="pre-living-src"></span><a class="no-print" href="#living"></a></div>
+          <div class="kpi"><span class="kpi-l">昇給率（年）</span><span class="kpi-v" id="pre-raise">—</span><span class="kpi-l" id="pre-raise-src"></span><a class="no-print" href="#raise"></a></div>
+        </div>
         <div class="kpis kpis-2" id="lim-kpis" hidden>
           <div class="kpi"><span class="kpi-l" id="k-diff-l">今の額との差</span><span class="kpi-v" id="k-diff">—</span></div>
           <div class="kpi"><span class="kpi-l">支出 +10% での上限</span><span class="kpi-v" id="k-lim10">—</span></div>

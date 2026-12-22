@@ -397,10 +397,29 @@
   function limText(l) { return l.amount === null ? 'なし' : (l.capped ? manM(l.amount) + ' 以上' : manM(l.amount)); }
   var UNIV_ROW = { none: '大学なし', kokuritsu: '国立大学', bun: '私立大学（文系）', ri: '私立大学（理系）' };
 
+  // 上限が出ない時に、答えのすぐ下へ出す前提（Q-2334）: 1 年目の生活費と昇給率
+  function renderPremises(d, first) {
+    $('pre-living').textContent = manM(first.parts.living / 12 / 10000);
+    $('pre-living-src').textContent = d.living === null ? '家計調査の平均（' + first.persons + ' 人。住まい・医療・教育を除く）' : '入力した額';
+    $('pre-raise').textContent = d.raise + '%';
+    $('pre-raise-src').textContent = d.raise === 0 ? '昇給を見ていない' : '入力した率';
+  }
+  // 前提のリンク: 字は欄の在る折りたたみの見出しから取る。押すと折りたたみを開いて欄へ
+  $('premises').querySelectorAll('a').forEach(function (a) {
+    var field = $(a.getAttribute('href').slice(1)), box = field.closest('details');
+    a.textContent = '「' + box.querySelector('summary').firstChild.data.replace(/:\s*$/, '') + '」で変える';
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      box.open = true;
+      field.focus();
+    });
+  });
+
   function render(res) {
     var ok = res && res.ready;
     $('kpis').hidden = $('chart-box').hidden = $('scen-box').hidden = !ok;
     $('lim-kpis').hidden = !ok || res.limit.amount === null;
+    $('premises').hidden = !ok || res.limit.amount !== null;
     $('kid-lim-box').hidden = !ok || !res.limit.kids.length;
     $('csv').disabled = $('print').disabled = !ok;
     // 持ち家で固定資産税と修繕が空の間は、答えがそれを含まない額であることを数字の下に出す（Q-2204）
@@ -418,6 +437,7 @@
     if (L.amount === null) {
       $('result').textContent = what + ' 0 円でも ' + L.zero.negAge + ' 歳で 0 を切ります';
       $('result-sub').textContent = 'この前提では、住まいの額が 0 円でも ' + L.zero.negAge + ' 歳（' + L.zero.negYear + ' 年）で残高が 0 を切ります。';
+      renderPremises(d, base.rows[0]);
     } else {
       $('result').textContent = what + ' ' + limText(L) + 'まで';
       var sub = cond + limText(L) + 'までなら、この前提で ' + d.endAge + ' 歳の年末まで残高が 0 を切りません。';
