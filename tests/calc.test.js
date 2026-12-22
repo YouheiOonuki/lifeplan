@@ -464,3 +464,50 @@ test('例の世帯（EXAMPLE）は原点の世帯で、必須の欄の placehold
   assert.match(main, /var calcIn = blank\(state\) \? window\.Constants\.EXAMPLE : state;/);
   assert.match(main, /store\.set\('draft', state\)/);   // 保存するのは欄の値で、例ではない
 });
+
+// --- 上限が出ない時の前提（Q-2334）: 1 年目の生活費と昇給率の値、それを変える欄へのリンク。main.js の renderPremises を取り出して走らせる ---
+const pageHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const mainSrc = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+const cut = (name) => {
+  const i = mainSrc.indexOf('  function ' + name + '(');
+  assert.ok(i >= 0, name + ' が main.js に無い');
+  const one = mainSrc.slice(i, mainSrc.indexOf('\n', i));
+  return one.endsWith('}') ? one : mainSrc.slice(i, mainSrc.indexOf('\n  }\n', i) + 4);
+};
+function premises(over) {
+  const res = Calc.run(Object.assign({
+    age: '35', income: '550', spouse: { has: true, income: '' }, savings: '400',
+    kids: [2022, 2025].map((birth) => ({ birth, school: 'pub', univ: 'bun' })), housing: { type: 'rent', rent: '11' },
+  }, over), deps(), Y), els = {};
+  const $ = (id) => els[id] || (els[id] = { textContent: '' });
+  new Function('$', 'd', 'first', cut('manM') + cut('renderPremises') + 'renderPremises(d, first);')($, res.input, res.scenarios[0].rows[0]);
+  return { res, text: Object.fromEntries(Object.entries(els).map(([k, v]) => [k, v.textContent])) };
+}
+
+test('片働き・子 2 人・家賃 0 円でも 0 を切る世帯: 生活費は家計調査の平均の 4 人、昇給は見ていない', needSeido, () => {
+  const { res, text } = premises({});
+  assert.equal(res.limit.amount, null);
+  assert.equal(res.limit.zero.negAge, 53);
+  assert.deepEqual(text, {
+    'pre-living': '月 26.4 万円', 'pre-living-src': '家計調査の平均（4 人。住まい・医療・教育を除く）',
+    'pre-raise': '0%', 'pre-raise-src': '昇給を見ていない',
+  });
+});
+
+test('生活費と昇給率を入れた人には、入れた値を出す', needSeido, () => {
+  const { text } = premises({ living: '22', raise: '1' });
+  assert.deepEqual(text, { 'pre-living': '月 22 万円', 'pre-living-src': '入力した額', 'pre-raise': '1%', 'pre-raise-src': '入力した率' });
+});
+
+test('答えの箱のすぐ下に在り、上限が出る時は隠れる。リンクの先の欄は折りたたみの中に在る', () => {
+  assert.match(pageHtml, /id="result-sub">[^<]*<\/p>\s*<\/div>\s*<!--[^>]*-->\s*<div class="kpis premises" id="premises" hidden>/);
+  assert.match(mainSrc, /\$\('premises'\)\.hidden = !ok \|\| res\.limit\.amount !== null;/);
+  const box = pageHtml.slice(pageHtml.indexOf('id="premises"'), pageHtml.indexOf('id="lim-kpis"'));
+  const to = [...box.matchAll(/href="#([\w-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(to, ['living', 'raise']);
+  for (const [id, opt] of [['living', 'opt-living'], ['raise', 'opt-money']]) {
+    const d = pageHtml.slice(pageHtml.indexOf('id="' + opt + '"'), pageHtml.indexOf('</details>', pageHtml.indexOf('id="' + opt + '"')));
+    assert.ok(d.includes('id="' + id + '"'), id);
+    assert.match(d, /<summary>[^<]+: <span class="opt-state">/);
+  }
+});
