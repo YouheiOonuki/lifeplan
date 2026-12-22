@@ -569,7 +569,7 @@
     $('scen').innerHTML = '<thead><tr><th scope="col">前提</th><th scope="col">貯蓄が<wbr>なくなる年齢</th><th scope="col">60歳の貯蓄</th><th scope="col">' + d.endAge + '歳の貯蓄</th></tr></thead><tbody>' +
       res.scenarios.map(function (x) {
         var q = x.summary;
-        return '<tr><th scope="row">' + x.label + '</th><td>' + (q.negAge === null ? 'なし' : q.negAge + ' 歳') + '</td><td>' + (d.age > 60 ? '—' : manYen(q.at60)) + '</td><td' + (q.last.balance < 0 ? ' class="neg"' : '') + '>' + manYen(q.last.balance) + '</td></tr>';
+        return '<tr><th scope="row">' + x.label.replace(' ', '\u00a0') + '</th><td>' + (q.negAge === null ? 'なし' : q.negAge + ' 歳') + '</td><td>' + (d.age > 60 ? '—' : manYen(q.at60)) + '</td><td' + (q.last.balance < 0 ? ' class="neg"' : '') + '>' + manYen(q.last.balance) + '</td></tr>';
       }).join('') + '</tbody>';
     $('years').innerHTML = '<thead><tr><th scope="col">年</th><th scope="col">年齢</th><th scope="col">収入</th><th scope="col">支出</th><th scope="col">収支</th><th scope="col">年末の残高</th></tr></thead><tbody>' +
       base.rows.map(function (r) {
