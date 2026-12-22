@@ -18,6 +18,7 @@ yorozu-craft のツールの1つです（共通ルールは [youheioonuki.github
 
 - 年末の残高 ＝ 年初の残高 ×（1 ＋ 利回り）＋ 手取りの収入 − 支出（利回りは残高がプラスのときだけ）。本人が「何歳まで見るか」（既定 100 歳）の年まで
 - 手取り・税・社会保険料・繰上げ繰下げの率は **seido-keisan の `lib/*.js` をそのまま読む**（画面は `../seido-keisan/lib/` を `<script>`、テストは `SEIDO_KEISAN_DIR`。CI は seido-keisan を取ってくる）。値を写さない
+- 所得金額調整控除（給与 850 万円超）は、12 月 31 日に 23 歳未満の子がいる年だけ、本人・配偶者それぞれの手取り率に入れる（`lib/take-home.js` を `{ chosei: 'auto' }` で呼ぶ。yorozu-plans D1936）
 - 生活費・教育費・医療費・年金の既定値は `constants.js`（各値に `source`・`url`・`checked`）。`guide.html` の出典の表（`<table id="sources">`）と一致することをテストで確かめる
 - 統計ではない仮定（退職 65 歳・厚生年金 22 歳から・利回り 0%・物価 0% など）は `constants.js` の `ASSUME`
 
