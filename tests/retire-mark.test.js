@@ -17,7 +17,7 @@ const YEAR = 2026;
 
 function result(raw) {
   const d = Calc.normalizeInput(Object.assign({ income: '500', housing: { type: 'rent', rent: '8' } }, raw), YEAR);
-  const ctx = { year: YEAR, takeHomeSelf: 0.78, takeHomeSpouse: 0, pensionSelf: 1800000, pensionSpouse: 0, netRateSelf: 0.92, netRateSpouse: 0 };
+  const ctx = { year: YEAR, takeHomeSelf: Array(80).fill(0.78), takeHomeSpouse: [], pensionSelf: 1800000, pensionSpouse: 0, netRateSelf: 0.92, netRateSpouse: 0 };
   return { input: d, scenarios: [{ rows: Calc.simulate(d, ctx) }, { rows: Calc.simulate(d, ctx, { expenseMul: 1.1 }) }] };
 }
 function rowAt(res, age) { return res.scenarios[0].rows.find((r) => r.age === age); }

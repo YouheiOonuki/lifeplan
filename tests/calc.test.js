@@ -42,7 +42,7 @@ function zeroInput(extra) {
     pension: { self: 0 }, living: 0, medical: 0,
   }, extra);
 }
-const ZERO_CTX = { year: Y, takeHomeSelf: 0, takeHomeSpouse: 0, takeHomeSelfChosei: 0, takeHomeSpouseChosei: 0, pensionSelf: 0, pensionSpouse: 0, netRateSelf: 1, netRateSpouse: 1 };
+const ZERO_CTX = { year: Y, takeHomeSelf: Array(80).fill(0), takeHomeSpouse: Array(80).fill(0), pensionSelf: 0, pensionSpouse: 0, netRateSelf: 1, netRateSpouse: 1 };
 
 test('検算 (a) 収入 0・支出 0・資産 1,000万・利回り 0 → 100 歳まで 1,000万のまま', () => {
   const d = Calc.normalizeInput(zeroInput({ savings: 1000 }), Y);
@@ -85,9 +85,9 @@ test('検算 (d) 年収 500万・独身・賃貸 8万の最小入力で結果が
   assert.ok(r.scenarios[0].rows.length > 0);
   const t = D.TakeHome.calc({ period: 'year', amount: 5000000, juminNow: 'same' });
   const direct = t.year.net / t.gross;
-  assert.ok(Math.abs(r.ctx.takeHomeSelf - direct) <= 0.005, `${r.ctx.takeHomeSelf} と ${direct}`);
+  assert.ok(Math.abs(r.ctx.takeHomeSelf[0] - direct) <= 0.005, `${r.ctx.takeHomeSelf[0]} と ${direct}`);
   // 1 年目の勤労の収入 ＝ 年収 × 手取り率
-  assert.equal(r.scenarios[0].rows[0].work, Math.round(5000000 * r.ctx.takeHomeSelf));
+  assert.equal(r.scenarios[0].rows[0].work, Math.round(5000000 * r.ctx.takeHomeSelf[0]));
 });
 
 // 所得金額調整控除（D1936）: 給与 850 万円超で、12 月 31 日に 23 歳未満の子がいる年だけ
@@ -100,30 +100,79 @@ test('所得金額調整控除: 年収 1,000 万円・子 1 人は、子が 22 �
   assert.equal(r.takeHome.selfChosei.net - r.takeHome.self.net, 45700);
   assert.equal(w[0] - w[3], 45700);      // 子 20 歳の年と 23 歳の年
   assert.equal(w[2], w[0]);              // 22 歳の年はまだ入る
-  assert.equal(w[3], Math.round(10000000 * r.ctx.takeHomeSelf));
+  assert.equal(w[3], Math.round(10000000 * r.takeHome.self.rate));
 });
 
 test('所得金額調整控除: 子が生まれる年から入り、2 人なら下の子が 22 歳の年まで続く', needSeido, () => {
   const D = deps();
   const { r, w } = worksOf(RICH({ age: 25, kids: [{ birth: Y + 2 }, { birth: Y + 5 }] }), D);
-  const base = Math.round(10000000 * r.ctx.takeHomeSelf), up = Math.round(10000000 * r.ctx.takeHomeSelfChosei);
+  const base = Math.round(10000000 * r.takeHome.self.rate), up = Math.round(10000000 * r.takeHome.selfChosei.rate);
   assert.ok(up > base);
   w.forEach((v, t) => { if (25 + t < 65) assert.equal(v, t >= 2 && t <= 27 ? up : base, `${t} 年後`); });
 });
 
 test('所得金額調整控除: 配偶者の給与が 850 万円を超えれば配偶者にも入る。850 万円ちょうど・子なし・23 歳以上の子だけでは変わらない', needSeido, () => {
   const D = deps();
-  const sp = Calc.run(RICH({ income: 500, spouse: { has: true, income: 900 }, kids: [{ birth: Y - 5 }] }), D, Y).ctx;
-  assert.equal(sp.takeHomeSelfChosei, sp.takeHomeSelf);
-  assert.ok(sp.takeHomeSpouseChosei > sp.takeHomeSpouse);
-  const both = Calc.run(RICH({ spouse: { has: true, income: 900 }, kids: [{ birth: Y - 5 }] }), D, Y).ctx;
-  assert.ok(both.takeHomeSelfChosei > both.takeHomeSelf && both.takeHomeSpouseChosei > both.takeHomeSpouse);
-  const line = Calc.run(RICH({ income: 850, kids: [{ birth: Y - 5 }] }), D, Y).ctx;
-  assert.equal(line.takeHomeSelfChosei, line.takeHomeSelf);
-  const none = Calc.run(RICH(), D, Y).ctx;
-  assert.equal(none.takeHomeSelfChosei, none.takeHomeSelf);
+  const th = (raw) => Calc.run(RICH(raw), D, Y).takeHome;
+  const sp = th({ income: 500, spouse: { has: true, income: 900 }, kids: [{ birth: Y - 5 }] });
+  assert.equal(sp.selfChosei.rate, sp.self.rate);
+  assert.ok(sp.spouseChosei.rate > sp.spouse.rate);
+  const both = th({ spouse: { has: true, income: 900 }, kids: [{ birth: Y - 5 }] });
+  assert.ok(both.selfChosei.rate > both.self.rate && both.spouseChosei.rate > both.spouse.rate);
+  const line = th({ income: 850, kids: [{ birth: Y - 5 }] });
+  assert.equal(line.selfChosei.rate, line.self.rate);
+  const none = th({});
+  assert.equal(none.selfChosei.rate, none.self.rate);
   const grown = worksOf(RICH({ kids: [{ birth: Y - 23 }] }), D);
-  assert.equal(grown.w[0], Math.round(10000000 * grown.r.ctx.takeHomeSelf));
+  assert.equal(grown.w[0], Math.round(10000000 * grown.r.takeHome.self.rate));
+});
+
+// 手取り率を年ごとの年収で決める（D1950）
+test('昇給: 年ごとの手取り率は、その年の年収で seido-keisan を直に呼んだ率と同じ。850 万円を超えた年から控除が入る', needSeido, () => {
+  const D = deps();
+  const raw = RICH({ income: 800, raise: 2, kids: [{ birth: Y - 2 }] });
+  const { r, w } = worksOf(raw, D);
+  const direct = (t, opt) => {
+    const amount = Math.round(8000000 * Math.pow(1.02, t));
+    const c = D.TakeHome.calc({ period: 'year', amount, over40: true, kids: { u16: 1 }, juminNow: 'same', choseiFamily: true }, opt);
+    return { amount, rate: c.year.net / amount };
+  };
+  for (let t = 0; t < 25; t++) {
+    const x = direct(t, t <= 20 ? { chosei: 'auto' } : undefined);   // 子が 22 歳の年（20 年後）まで
+    assert.equal(r.ctx.takeHomeSelf[t], x.rate, `${t} 年後`);
+    assert.equal(w[t], Math.round(8000000 * Math.pow(1.02, t) * x.rate));
+  }
+  const differs = [...Array(25).keys()].filter((t) => r.ctx.takeHomeSelf[t] !== direct(t).rate);
+  assert.ok(direct(3).amount < 8500000 && direct(4).amount > 8500000);
+  assert.deepEqual(differs, [...Array(17).keys()].map((i) => i + 4));   // 4 年後〜20 年後
+});
+
+test('昇給: 率は物価の上昇率では変わらず、昇給 0% なら毎年同じ。配偶者も自分の年収で決まる', needSeido, () => {
+  const D = deps();
+  const run = (x) => Calc.run(RICH(Object.assign({ income: 600, spouse: { has: true, income: 300, age: 38 } }, x)), D, Y);
+  const flat = run({ inflation: 3 });
+  assert.equal(new Set(flat.ctx.takeHomeSelf).size, 1);
+  assert.equal(flat.ctx.takeHomeSelf.length, 25);
+  assert.equal(flat.ctx.takeHomeSpouse.length, 27);
+  assert.deepEqual(run({ raise: 2, inflation: 3 }).ctx.takeHomeSelf, run({ raise: 2 }).ctx.takeHomeSelf);
+  const up = run({ raise: 2 });
+  assert.ok(up.ctx.takeHomeSelf[24] < up.ctx.takeHomeSelf[0] && up.ctx.takeHomeSpouse[24] < up.ctx.takeHomeSpouse[0]);
+});
+
+test('前提の欄の手取り率: 昇給を入れた人は 1 年目と給与の最後の年、昇給 0% の人は今の 1 つ（D1953）', needSeido, () => {
+  const D = deps();
+  const run = (x) => Calc.run(RICH(Object.assign({ income: 800, spouse: { has: true, income: 300, age: 38 } }, x)), D, Y);
+  const flat = run({}).takeHome;
+  assert.equal(flat.selfYears, null);
+  assert.equal(flat.spouseYears, null);
+  const r = run({ raise: 2 }), rate = r.ctx.takeHomeSelf;
+  assert.deepEqual(r.takeHome.selfYears, [{ age: 40, rate: rate[0] }, { age: 64, rate: rate[24] }]);
+  assert.deepEqual(r.takeHome.spouseYears.map((y) => y.age), [38, 64]);
+  assert.equal(run({ raise: 2, retireAge: 41 }).takeHome.selfYears, null);          // 働く年が 1 年だけ
+  assert.equal(run({ raise: 2, spouse: { has: true, income: 0 } }).takeHome.spouseYears, null);
+  const main = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
+  assert.match(main, /th\.selfYears \? 'あなたの手取り率 ' \+ yearsRate/);
+  assert.match(main, /th\.spouseYears \? '配偶者の手取り率 ' \+ yearsRate/);
 });
 
 test('必須の 4 項目がそろうまで結果を出さない', () => {
@@ -371,7 +420,7 @@ test('上限: 探す上（1,000 万円）でも 0 を切らなければ capped',
 });
 
 test('物価の上昇率は支出と給料・年金に掛け、持ち家の返済には掛けない（D1864）', () => {
-  const ctx = Object.assign({}, ZERO_CTX, { takeHomeSelf: 1, pensionSelf: 1000000 });
+  const ctx = Object.assign({}, ZERO_CTX, { takeHomeSelf: Array(80).fill(1), pensionSelf: 1000000 });
   const d = Calc.normalizeInput(zeroInput({ income: 100, inflation: 2, retireAge: 40, pension: { self: 100, start: 60 }, housing: { type: 'own', loan: 10, loanYears: 50 } }), Y);
   const rows = Calc.simulate(d, ctx);
   const f = (t) => Math.pow(1.02, t);
