@@ -53,7 +53,39 @@ test('条件の行: 全部が例なら「例:」、一部なら「一部は例:�
   assert.match(cond({}, d), /^38歳/);
   assert.match(cond({}, Object.assign({}, d, { housing: { type: 'own', loan: 9, loanYears: 25 }, spouse: { has: false }, kids: [] })), /返済\u00a0月9万円をあと25年・配偶者なし・子なし$/);
 });
-test('次の 1 文の年は、残高がいちばん少ない年（同じ額なら早い年）', () => {
-  const low = new Function(cut('  function lowest(', '  function missing(') + 'return lowest;')();
-  assert.equal(low([{ age: 38, balance: 9 }, { age: 39, balance: 3 }, { age: 40, balance: 3 }]).age, 39);
+
+const man = (yen) => (Math.round(yen / 10000) || 0).toLocaleString('ja-JP');
+const face = new Function('man', 'manN', cut('  function lowest(', '  function missing(') + 'return face;')(man, manN);
+const W = 10000;
+// 残高の列（万円）を 38 歳からの行に
+const F = (o) => {
+  const rows = o.bal.map((b, i) => ({ age: 38 + i, balance: b * W }));
+  const f = face({ endAge: 100, housing: { type: o.own ? 'own' : 'rent' } }, { negAge: o.neg || null, last: rows[rows.length - 1] },
+    { amount: o.lim === undefined ? 13.5 : o.lim, capped: !!o.capped, current: o.cur, zero: { negAge: o.zero } }, rows);
+  return [f.lead + '|' + f.num + f.unit, f.now && f.now.join(''), f.low, f.bar];
+};
+test('面の字: 賃貸で、今の家賃が上限まで', () => {
+  assert.deepEqual(F({ cur: 12, bal: [210, 900, 1235] }), ['100歳まで尽きない家賃は、月|13.5万円まで', '今の家賃12万円なら、100歳で1,235万円残る。', null, '尽きない家賃 月13.5万円まで']);
+});
+test('面の字: 今の家賃が上限を超える時は、尽きる年齢', () => {
+  assert.deepEqual(F({ cur: 14, neg: 95, bal: [210, 900, -10] }).slice(0, 3), ['100歳まで尽きない家賃は、月|13.5万円まで', '今の家賃14万円なら、95歳で貯蓄が尽きる。', null]);
+});
+test('面の字: 持ち家は「返済」。残る時と尽きる時', () => {
+  assert.deepEqual(F({ own: 1, lim: 10.2, cur: 9, bal: [100, 500] }), ['100歳まで尽きない返済は、月|10.2万円まで', '今の返済9万円なら、100歳で500万円残る。', null, '尽きない返済 月10.2万円まで']);
+  assert.equal(F({ own: 1, lim: 8, cur: 9, neg: 81, bal: [100, -5] })[1], '今の返済9万円なら、81歳で貯蓄が尽きる。');
+});
+test('面の字: 0 円でも尽きて上限が出せない時は、0 円の時の年齢。今も 0 円なら次の文は出さない', () => {
+  assert.deepEqual(F({ lim: null, zero: 53, cur: 11, neg: 41, bal: [10, -5] }), ['家賃が0円でも、貯蓄が尽きる年齢|53歳', '今の家賃11万円なら、41歳で貯蓄が尽きる。', null, '家賃が0円でも、53歳で尽きる']);
+  assert.equal(F({ own: 1, lim: null, zero: 39, cur: 9, neg: 38, bal: [-5] })[0], '返済が0円でも、貯蓄が尽きる年齢|39歳');
+  assert.equal(F({ lim: null, zero: 53, cur: 0, neg: 53, bal: [10, -5] })[1], null);
+});
+test('面の字: 探す範囲の端まで尽きない時は「以上」、今の額が 0 円、残りが 1 万円に満たない時', () => {
+  assert.equal(F({ capped: 1, lim: 100, cur: 12, bal: [1, 2] })[0], '100歳まで尽きない家賃は、月|100万円以上');
+  assert.equal(F({ cur: 0, bal: [1, 2] })[1], '今の家賃0円なら、100歳で2万円残る。');
+  assert.equal(F({ cur: 13.5, bal: [5, 0.3] })[1], '今の家賃13.5万円なら、100歳で1万円未満が残る。');
+});
+test('いちばん少なくなる年は、始まりの年と、尽きる時には出さない。同じ額なら早い年', () => {
+  assert.equal(F({ cur: 12, bal: [300, 120, 120, 800] })[2], '39歳の120万円。');
+  assert.equal(F({ cur: 12, bal: [100, 120, 800] })[2], null);
+  assert.equal(F({ cur: 14, neg: 40, bal: [300, 120, -1] })[2], null);
 });

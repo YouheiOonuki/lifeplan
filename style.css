@@ -238,11 +238,11 @@ html .v3-v.is-sel input[type="text"] { flex: 1; min-width: 0; height: 56px; font
 html .v3-v:is(.is-sel, .is-short) i { min-width: 3.4em; text-align: left; }
 #f-own > .v3-f:first-child { border-top: 1px solid var(--border); }
 #result-tag { margin-bottom: 8px; }
+.v3-out .v3-second { margin-top: 4px; }
 .v3-sec > h2 > span { display: inline-block; }
 /* 条件の行と「何の額か」を別の行に。額は途中で折らない */
 .v3-lead > #r-lead { display: block; }
 .v3-out .v3-rows dd { white-space: nowrap; }   /* 数字を単位の前で折らない */
-.v3-out .v3-second b { white-space: nowrap; }
 .v3-second > span { display: inline-block; }
 @media (max-width: 800px) {
   html .v3-out .v3-second { margin-bottom: 4px; }

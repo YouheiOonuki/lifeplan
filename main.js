@@ -465,6 +465,21 @@
   }
   // 今の額のままで、残高がいちばん少ない年（尽きない時の次の 1 文）
   function lowest(rows) { return rows.reduce(function (a, r) { return r.balance < a.balance ? r : a; }); }
+  // 答えの面の字。大きい数字は、貯蓄が尽きない家賃・返済の月額の上限。住まいの額が 0 円でも尽きる時は、その年齢
+  // now は次の 1 文（今の額のまま続けた時）の 4 つの部分、low は貯蓄がいちばん少なくなる年（始まりの年なら出さない）
+  function face(d, sm, L, rows) {
+    var what = d.housing.type === 'rent' ? '家賃' : '返済', lim = L.amount !== null, keep = sm.negAge === null, low = lowest(rows);
+    var end = man(sm.last.balance), pre = '今の' + what + (L.current > 0 ? manN(L.current) + '万円' : '0円') + 'なら、';
+    return {
+      lead: lim ? d.endAge + '歳まで尽きない' + what + 'は、月' : what + 'が0円でも、貯蓄が尽きる年齢',
+      num: lim ? manN(L.amount) : String(L.zero.negAge),
+      unit: lim ? (L.capped ? '万円以上' : '万円まで') : '歳',
+      now: !lim && !(L.current > 0) ? null : !keep ? [pre, '', sm.negAge + '歳', 'で貯蓄が尽きる。']
+        : end === '0' ? [pre, d.endAge + '歳で', '1万円未満', 'が残る。'] : [pre, d.endAge + '歳で', end + '万円', '残る。'],
+      low: keep && low.age !== rows[0].age ? low.age + '歳の' + man(low.balance) + '万円。' : null,
+      bar: lim ? '尽きない' + what + ' 月' + manN(L.amount) + (L.capped ? '万円以上' : '万円まで') : what + 'が0円でも、' + L.zero.negAge + '歳で尽きる',
+    };
+  }
   function missing() {
     var own = radio('house') === 'own';
     return [['age', '年齢'], ['income', '年収'], own ? ['loan', 'ローンの返済'] : ['rent', '家賃']]
@@ -475,7 +490,6 @@
     var ok = res && res.ready, lim = ok && res.limit.amount !== null;
     $('chart-sec').hidden = $('scen-box').hidden = $('rows').hidden = !ok;
     document.querySelectorAll('.lim-row').forEach(function (e) { e.hidden = !lim; });
-    $('r-limit').hidden = !ok;
     $('premises').hidden = !ok || lim;
     $('kid-lim-box').hidden = !ok || !res.limit.kids.length;
     $('csv').disabled = $('print').disabled = !ok;
@@ -484,9 +498,9 @@
     $('r-say').hidden = ok;
     if (!ok) {
       $('r-cond').textContent = '';
-      $('r-lead').textContent = '100歳の時の貯蓄';
+      $('r-lead').textContent = val('end-age') + '歳まで尽きない' + (radio('house') === 'own' ? '返済' : '家賃') + 'は、月';
       V3.num('result', '—', '');
-      $('next').hidden = true;
+      $('next').hidden = $('low').hidden = true;
       var miss = missing();
       $('r-say').textContent = depsOk ? (miss.length ? miss.join('と') + 'を入れると出ます。' : '入力の値を確かめてください。') : '制度の計算の部品を読み込めませんでした。ページを開き直してください。';
       $('years').innerHTML = ''; $('basis').innerHTML = '<li>—</li>';
@@ -494,29 +508,21 @@
       return;
     }
     var d = res.input, base = res.scenarios[0], sm = base.summary, L = res.limit;
-    var rent = d.housing.type === 'rent', what = rent ? '家賃' : '返済';
-    // 面の数字: 今の額のまま続けた時に、貯蓄が尽きる年齢か、何歳まで見るかの年の貯蓄
-    var keep = sm.negAge === null, low = lowest(base.rows);
+    var what = d.housing.type === 'rent' ? '家賃' : '返済';
+    var F = face(d, sm, L, base.rows);
     $('r-cond').textContent = condText(d);
-    $('r-lead').textContent = keep ? d.endAge + '歳の時の貯蓄' : '貯蓄が尽きる年齢';
-    V3.num('result', keep ? man(sm.last.balance) : String(sm.negAge), keep ? '万円' : '歳');
-    $('next').hidden = !keep;
-    $('next-age').textContent = low.age + '歳';
-    $('next-amount').textContent = man(low.balance) + '万円';
-    // 住まいに出せる月の額の上限（Q-2213）
+    $('r-lead').textContent = F.lead;
+    V3.num('result', F.num, F.unit);
+    $('next').hidden = !F.now;
+    ['now-pre', 'now-at', 'now-val', 'now-post'].forEach(function (id, i) { $(id).textContent = F.now ? F.now[i] : ''; });
+    $('low').hidden = !F.low;
+    $('low-at').textContent = F.low || '';
     if (lim) {
-      $('lim-pre').textContent = (keep ? '' : d.endAge + '歳まで') + '尽きない' + what + 'は、';   // 尽きない時は、上の「N歳の時の貯蓄」に年が在る
-      $('lim-amount').textContent = '月' + manN(L.amount) + '万円';
-      $('lim-post').textContent = L.capped ? '以上でも。' : 'まで。';
       $('k-diff-l').textContent = '今の' + what + 'との差';
       $('k-diff').textContent = L.capped ? '—' : tight(signed(L.amount - L.current));
       $('k-lim10').textContent = tight(limText(L.exp10));
-    } else {
-      $('lim-pre').textContent = what + 'が0円でも、';
-      $('lim-amount').textContent = L.zero.negAge + '歳';
-      $('lim-post').textContent = 'で尽きる。';
-      renderPremises(d, base.rows[0]);
-    }
+    } else renderPremises(d, base.rows[0]);
+    $('k-60').hidden = $('k-60-l').hidden = !!F.low && lowest(base.rows).age === 60;   // 面の文と同じ値
     if (L.kids.length) {
       $('h-kid').innerHTML = '<span>子の大学ごとの</span><span>' + what + 'の上限</span>';
       $('kid-lim').innerHTML = '<thead><tr><th scope="col">大学</th><th scope="col">上限</th><th scope="col">今の額との差</th></tr></thead><tbody>' +
@@ -559,7 +565,7 @@
     li.push('利回り ' + d.rate + '%・物価の上昇率 ' + d.inflation + '%・昇給率 ' + d.raise + '%');
     li.push(Calc.checkedItem());
     $('basis').innerHTML = li.map(function (t) { return '<li>' + t + '</li>'; }).join('');
-    bar.set(keep ? d.endAge + '歳の時の貯蓄 ' + man(sm.last.balance) + '万円' : sm.negAge + '歳で貯蓄が尽きる');
+    bar.set(F.bar);
   }
 
   function summaries(d) {
