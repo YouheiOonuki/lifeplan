@@ -52,20 +52,20 @@ function load(hash) {
   return { ...dom, ctx, fire: () => handlers.forEach((fn) => fn()) };
 }
 
-test('#sources で開くと 104 行の <details> にだけ open が付き、87 行には付かない。hash が無い時は何も開かない', () => {
+test('#sources で開くと 114 行の <details> にだけ open が付き、97 行には付かない。hash が無い時は何も開かない', () => {
   const details = (dom, line) => dom.all.find((e) => e.tagName === 'DETAILS' && e.line === line);
 
   const a = load('#sources');
-  assert.ok(details(a, 104), '104 行に <details> が無い');
-  assert.ok(details(a, 87), '87 行に <details> が無い');
-  assert.equal(details(a, 104).open, true, '104 行の <details> が開いていない');
-  assert.equal(details(a, 87).open, false, '87 行の <details> が開いた');
+  assert.ok(details(a, 114), '114 行に <details> が無い');
+  assert.ok(details(a, 97), '97 行に <details> が無い');
+  assert.equal(details(a, 114).open, true, '114 行の <details> が開いていない');
+  assert.equal(details(a, 97).open, false, '97 行の <details> が開いた');
   assert.equal(a.byId.get('sources').scrolled, 1, '#sources まで巻いていない');
-  assert.deepEqual(a.all.filter((e) => e.tagName === 'DETAILS' && e.open).map((e) => e.line), [104]);
+  assert.deepEqual(a.all.filter((e) => e.tagName === 'DETAILS' && e.open).map((e) => e.line), [114]);
 
   const b = load('');
   assert.equal(b.all.some((e) => e.tagName === 'DETAILS' && e.open), false, 'hash が無いのに開いた');
   b.ctx.location.hash = '#sources';
   b.fire();
-  assert.deepEqual(b.all.filter((e) => e.tagName === 'DETAILS' && e.open).map((e) => e.line), [104], 'hashchange で開かない');
+  assert.deepEqual(b.all.filter((e) => e.tagName === 'DETAILS' && e.open).map((e) => e.line), [114], 'hashchange で開かない');
 });

@@ -54,7 +54,7 @@ html body h2 { font-size: 26px; line-height: var(--lh-tight); }
 .v3-head .yt-empty a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
 /* 画面の script が数字を入れ終わるまで見せない（読み込みのずれを出さない。印は頁の <head> の js-loading） */
-.js-loading .v3-tool { visibility: hidden; }
+.js-loading :is(.v3-tool, .v3-read) { visibility: hidden; }
 
 /* 道具の頁: 左に h1 と入力、右に答えの面 */
 .v3-tool h1 { font-size: clamp(30px, 3.3vw, 46px); line-height: 1.22; letter-spacing: -0.02em; }
@@ -186,6 +186,78 @@ html .v3-rest .msgs { margin: 20px 0; padding: 0; list-style: none; }
 html .v3-rest .msgs:empty { display: none; }
 html .v3-rest .msgs li { margin: 0; padding: 6px 0; border: 0; background: none; }
 html .v3-rest .judge-box { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; padding: 14px 0; }
+
+/* 読み物の頁（使い方・一覧・改定カレンダー。main.v3-read）: 答えの面は無い（yorozu-plans D2013・D2032）。頭の後は h1 → 答えの文（字の段落。面にしない）→ 道具へのリンク → 節。
+   節は箱で囲まず 1px の線で区切る。961px 以上は、左に節の見出し（送る間は残る）、右に本文 */
+.v3-read { padding: 0 var(--gut) 56px; }
+.v3-read > h1 { font-size: clamp(30px, 3.3vw, 46px); line-height: 1.22; letter-spacing: -0.02em; padding: clamp(8px, 3vw, 44px) 0 clamp(12px, 2vw, 28px); }
+html .v3-read > .card { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; margin: 0; padding: 24px 0 28px; }
+html .v3-read > p.card { max-width: 40em; border-top: 0; padding: 0 0 8px; text-align: left; }
+.v3-read > p.card > a:only-child { justify-content: flex-start; font-size: 18px; font-weight: 700; }
+.v3-read > .subtitle { font-size: 15px; line-height: 1.65; color: var(--muted); padding-bottom: 24px; }
+html .v3-read .card > h2 { margin: 0 0 12px; padding: 0; border: 0; }
+html .v3-read h3 { font-size: 18px; line-height: 1.5; margin: 24px 0 6px; }
+html .v3-read summary h3 { margin: 0; }
+.v3-read :is(p, li, dt, dd) { max-width: 40em; }
+/* 長い文は行の右の端まで使う（文節で折るのは題・見出し・畳みの名）。日付は途中で折らない */
+.v3-read :is(p, li, dd):not(.link-row) { word-break: normal; line-break: strict; }
+.v3-read :is(p, li, dd) { text-wrap-style: pretty; }
+.v3-read :is(p, li) > code { font-family: inherit; }   /* 式の字も本文の字で */
+.v3-read time { white-space: nowrap; }
+html .v3-read .card :is(ul, ol) { margin: 6px 0 12px; }
+.v3-read li + li { margin-top: 6px; }
+.v3-read .faq dt { margin-top: 20px; }
+.v3-read .faq dt:first-child { margin-top: 0; }
+html .v3-read .faq dt::before { color: inherit; }
+html .v3-read .faq dd { font-size: 1em; color: inherit; padding: 4px 0 16px; }
+.v3-read .faq dd:last-child { border-bottom: 0; }
+html .v3-read .info-list dd { color: inherit; }
+.v3-read :is(th, td) { overflow-wrap: break-word; }
+html .v3-read .tbl tr > :first-child { padding-left: 0; }
+html .v3-read .tbl.num thead th:not(:first-child) { text-align: right; }   /* 数字の列は、見出しも右寄せ */
+.v3-read > p.card:has(> a:only-child) { padding-bottom: 12px; }
+/* 折りたたみ: 印は道具の頁と同じ「＋」を右の端に */
+.v3-read details { max-width: 40em; }
+html .v3-read details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--tap); padding: 8px 0; color: inherit; list-style: none; cursor: pointer; }
+.v3-read details > summary::-webkit-details-marker { display: none; }
+html .v3-read details > summary::before { content: none; }
+html .v3-read details > summary::after { content: "＋" / ""; font-weight: 700; }
+html .v3-read details[open] > summary::after { content: "−" / ""; }
+html .v3-read > details.card { max-width: none; padding: 8px 0; }
+html .v3-read > details.card[open] > summary { border-bottom: 0; margin-bottom: 0; }
+/* 探す窓の無い頭（英語の頁）: 言語の切り替えは右の端 */
+.v3-head > .v3-logo + .v3-lang { grid-column: -2 / -1; }
+/* 一覧の行: 名前（下線つき・18px）。行の間は 1px の線 */
+.v3-read > .card > .calc-list { border-top: 0; }
+html .v3-read .calc-list .name { font-size: 18px; color: inherit; }
+/* 961px 未満は 1 列: 題と見出しを 1 段小さく（長い題が 2 行に収まる） */
+@media (max-width: 960px) {
+  .v3-read > h1 { font-size: 26px; line-height: 1.35; letter-spacing: 0; }
+  html .v3-read h2 { font-size: 22px; }
+  html .v3-read h3 { font-size: 17px; }
+  html .v3-read .tbl:not(.num) td { white-space: normal; }
+  .v3-read tbody th { word-break: normal; }   /* 額の列を先に入れ、名の側を折る */
+  .v3-read :is(.prefs, .src, .tbl:has(tr > :nth-child(5))) td { word-break: normal; }
+}
+@media (max-width: 1100px) {
+  html .v3-read .tbl :is(th, td) { font-size: 15px; line-height: 1.5; padding-inline: 3px; }
+  html .v3-read .tbl:has(tr > :nth-child(5)) :is(th, td) { font-size: 14px; }
+}
+@media (max-width: 960px) { .v3-read .tbl:has(tr > :nth-child(5)) tbody th { min-width: 5.2em; } }   /* 5 列の表は中だけ横に送る。名の列を 2 字の幅まで縮めない */
+@media (max-width: 374px) { .v3-read td { word-break: normal; } }   /* いちばん狭い幅は、横に送らない事が先 */
+@media screen and (min-width: 961px) {
+  .v3-read { --side: calc((100% - 48px) / 3); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 48px; align-items: start; }
+  .v3-read > * { grid-column: 2; }
+  .v3-read > :is(h1, section.card, article.card) { grid-column: 1 / -1; }
+  /* 目次の 1 行は、答えの文とリンクの左に */
+  .v3-read > .subtitle { grid-column: 1; grid-row: 2 / span 2; }
+  .v3-read > :is(section, article).card { display: grid; grid-template-columns: subgrid; }
+  .v3-read > :is(section, article).card > * { grid-column: 2; }
+  html .v3-read > .card > h2:not(.visually-hidden) { grid-column: 1; grid-row: 1 / span 200; align-self: start; position: sticky; top: 24px; }
+  .v3-read > .card > h2 + * { margin-top: 0; }
+  .v3-read > .card > p:has(+ .calc-list) { grid-column: 1; }   /* 一覧の頁: 1 文は左、一覧は右 */
+  .v3-read > .card > .calc-list { grid-row: 1; margin-top: -12px; }
+}
 
 /* 途中で折らないひとかたまり */
 .v3-nb { white-space: nowrap; }
@@ -380,6 +452,15 @@ html .v3-top .yt-ans { display: block; padding: 11px 0 10px; border-bottom: 1px 
   .v3-opt:is(.is-none, .print-state) > :not(summary) { display: none !important; }
   .v3-tool :is(.field, .v3-f):has(input:is(:placeholder-shown, .is-blank)) { display: none !important; }
   .v3-tool :is(.field, .v3-f, tr, .chart, .rate-fig), .v3-idx li { break-inside: avoid; }
+  .v3-read { padding: 0; }
+  html .v3-read > h1 { font-size: 20pt; padding: 0 0 8pt; }
+  html .v3-read h2 { font-size: 14pt; }
+  html .v3-read h3 { font-size: 11pt; margin: 8pt 0 2pt; }
+  html .v3-read > .card { padding: 8pt 0; }
+  .v3-read :is(h2, h3, .faq dt, summary) { break-after: avoid; }
+  .v3-read :is(tr, li, .faq dd) { break-inside: avoid; }
+  html .v3-read details > summary::after { content: none; }
+  .v3-read > p:has(> a[href="./"]:only-child) { display: none; }
   .v3-opt.changes { break-inside: avoid; }
   .v3-sec > h2, .v3-rest summary { break-after: avoid; }
   .v3-end { margin-top: 8pt; }
