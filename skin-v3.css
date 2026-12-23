@@ -213,6 +213,8 @@ html .v3-read summary h3 { margin: 0; }
 .v3-read :is(p, li, dd):not(.link-row) { word-break: normal; line-break: strict; }
 .v3-read :is(p, li, dd) { text-wrap-style: pretty; }
 .v3-read :is(p, li, dd) > code { font-family: inherit; }   /* 式の字も本文の字で */
+html .v3-read :is(code, pre, small, sup) { font-size: 15px; }   /* 読み物の枠の中の字は 15px より小さくしない */
+.v3-read sup { line-height: 1; }
 .v3-read time { white-space: nowrap; }
 html .v3-read .card :is(ul, ol) { margin: 6px 0 12px; }
 .v3-read li + li { margin-top: 6px; }
@@ -240,7 +242,11 @@ html .v3-read a.btn-primary { display: inline-flex; align-items: center; min-hei
 /* 目次の 1 行: 節へのリンク */
 .v3-read > .subtitle:has(> a) { line-height: 44px; }
 .v3-read > .subtitle > a { padding-block: 12px; color: inherit; white-space: nowrap; }
+.v3-read:lang(en) > .subtitle > a { white-space: normal; }
 .v3-read caption { text-align: left; }
+/* class の無い表: 線は行の間だけ、字は左寄せ */
+html .v3-read table:not([class]) { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+html .v3-read table:not([class]) :is(th, td) { border: 0; border-bottom: 1px solid var(--border); background: none; padding: 8px 12px 8px 0; text-align: left; vertical-align: top; }
 /* 数字の列: 右寄せ。額と単位の間で折らない */
 html .v3-read .tbl :is(th, td).n { text-align: right; }
 html .v3-read .tbl.num :is(td, tbody th) { white-space: nowrap; }
@@ -265,6 +271,12 @@ html .v3-read > details.card[open] > summary { border-bottom: 0; margin-bottom: 
 /* 一覧の行: 名前（下線つき・18px）。行の間は 1px の線 */
 .v3-read > .card > .calc-list { border-top: 0; }
 html .v3-read .calc-list .name { font-size: 18px; color: inherit; }
+html .v3-read .calc-list { display: block; padding: 0; list-style: none; }
+html .v3-read .calc-list > li { margin: 0; border-bottom: 1px solid var(--border); }
+html .v3-read .calc-list > li > a { display: block; border: 0; border-radius: 0; padding: 12px 0; background: none; color: inherit; text-decoration: none; }
+html .v3-read .calc-list .name { display: block; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+html .v3-read .calc-list .desc { display: block; margin-top: 4px; font-size: 15px; color: var(--muted); }
+.v3-read > .card > ul:not([class]) { padding-left: 1.3rem; }
 /* 961px 未満は 1 列: 題と見出しを 1 段小さく（長い題が 2 行に収まる） */
 @media (max-width: 960px) {
   .v3-read > h1 { font-size: 26px; line-height: 1.35; letter-spacing: 0; }
@@ -277,6 +289,27 @@ html .v3-read .calc-list .name { font-size: 18px; color: inherit; }
 @media (max-width: 1100px) {
   html .v3-read .tbl :is(th, td) { font-size: 15px; line-height: 1.5; padding-inline: 3px; }
 }
+/* いちばん狭い幅だけ入らない表（.slim）: 同じく、行の名を上の段に出して、値を下に並べる */
+@media screen and (max-width: 374px) {
+  .v3-read .slim, .v3-read .slim :is(tbody, tr) { display: block; }
+  .v3-read .slim thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .v3-read .slim tr { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  html .v3-read .tbl.slim tbody :is(th, td) { display: block; border: 0; padding: 2px 0; text-align: left; }
+  .v3-read .slim caption { display: block; }
+  .v3-read .slim tbody tr > :first-child { font-weight: 700; }
+  .v3-read .slim td[data-l]::before { content: attr(data-l); margin-right: 10px; color: var(--muted); }
+}
+/* 字と式の表（.stack）: 列が入らない幅では、行ごとに 名 → 「列の名と中身」（td の data-l）を縦に並べる */
+.v3-read .stack td { overflow-wrap: anywhere; }
+@media screen and (max-width: 1100px) {
+  .v3-read .stack, .v3-read .stack :is(tbody, tr) { display: block; }
+  .v3-read .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .v3-read .stack tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  html .v3-read .stack tbody :is(th, td) { display: block; border: 0; padding: 2px 0; font-size: 15px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .v3-read .stack caption { display: block; }
+  .v3-read .stack tbody tr > :first-child { font-weight: 700; }
+  .v3-read .stack td[data-l]::before { content: attr(data-l); margin-right: 10px; color: var(--muted); }
+}
 /* 数字が 4 列の表（.pairs）: 狭い幅では、名前の行の下に「名と額」の組を 2 つずつ */
 @media screen and (max-width: 800px) {
   .v3-read .pairs, .v3-read .pairs tbody { display: block; }
@@ -285,18 +318,18 @@ html .v3-read .calc-list .name { font-size: 18px; color: inherit; }
   html .v3-read .pairs tbody :is(th, td) { border: 0; padding: 4px 0; font-size: 15px; }
   .v3-read .pairs tbody th { grid-column: 1 / -1; }
   html .v3-read .tbl.pairs tbody td { text-align: left; }
-  .v3-read .pairs td::before { content: attr(data-l); display: block; font-size: 14px; color: var(--muted); }
+  .v3-read .pairs td::before { content: attr(data-l); display: block; color: var(--muted); }
 }
 /* いちばん狭い幅は、横に送らない事が先。折るのは見出しと文の側で、額（.v3-nb・.num）は折らない */
 @media (max-width: 374px) {
   .v3-read :is(th, td) { word-break: normal; hyphens: auto; }
-  html .v3-read :is(.tbl, .src) :is(th, td) { font-size: 14px; padding-inline: 2px; }
+  html .v3-read :is(.tbl, .src) :is(th, td) { padding-inline: 2px; }
   html .v3-read .tbl.num:not(.pairs) :is(th, td) { padding-inline: 0; }
   html .v3-read .tbl.num:not(.pairs) :is(th, td) + :is(th, td) { padding-left: 4px; }
   html .v3-read .tbl.num.names:not(.pairs) :is(th, td) + :is(th, td) { padding-left: 8px; }
   .v3-read .prefs td:last-child { min-width: 5.5em; }
   html .v3-read .src :is(th, td), html .v3-read .tbl thead th { white-space: normal; }
-  .v3-read :is(.tbl:not(.num, .prefs), .num.names) tbody th { min-width: 5em; }
+  .v3-read :is(.tbl:not(.num, .prefs), .num.names, table:not([class])) tbody th { min-width: 5em; }
 }
 /* 探す窓の無い頭: いちばん狭い幅では、言語の切り替えを 2 段目に */
 @media (max-width: 374px) {
@@ -509,6 +542,7 @@ html .v3-top .yt-ans { display: block; padding: 11px 0 10px; border-bottom: 1px 
   .v3-ex { margin-left: 2px; }
 }
 @media print {
+  html .v3-read :is(code, pre) { background: none; color: inherit; }
   /* 紙に要らない物: ボタン（図の上の印は残す）・何も入れていない「くわしく」と、行の右の字で足りる「くわしく」（print-state）の中・空の欄 */
   .v3-relay, .v3-rest > .voice-box, .v3-tool button:not(.mark), .v3-tool [role="tablist"] { display: none !important; }
   .v3-opt:is(.is-none, .print-state) > :not(summary) { display: none !important; }
