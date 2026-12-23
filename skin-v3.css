@@ -240,7 +240,11 @@ html .v3-read a.btn-primary { display: inline-flex; align-items: center; min-hei
 /* 目次の 1 行: 節へのリンク */
 .v3-read > .subtitle:has(> a) { line-height: 44px; }
 .v3-read > .subtitle > a { padding-block: 12px; color: inherit; white-space: nowrap; }
+.v3-read:lang(en) > .subtitle > a { white-space: normal; }
 .v3-read caption { text-align: left; }
+/* class の無い表: 線は行の間だけ、字は左寄せ */
+html .v3-read table:not([class]) { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 15px; }
+html .v3-read table:not([class]) :is(th, td) { border: 0; border-bottom: 1px solid var(--border); background: none; padding: 8px 12px 8px 0; text-align: left; vertical-align: top; }
 /* 数字の列: 右寄せ。額と単位の間で折らない */
 html .v3-read .tbl :is(th, td).n { text-align: right; }
 html .v3-read .tbl.num :is(td, tbody th) { white-space: nowrap; }
@@ -265,6 +269,12 @@ html .v3-read > details.card[open] > summary { border-bottom: 0; margin-bottom: 
 /* 一覧の行: 名前（下線つき・18px）。行の間は 1px の線 */
 .v3-read > .card > .calc-list { border-top: 0; }
 html .v3-read .calc-list .name { font-size: 18px; color: inherit; }
+html .v3-read .calc-list { display: block; padding: 0; }
+html .v3-read .calc-list > li { margin: 0; border-bottom: 1px solid var(--border); }
+html .v3-read .calc-list > li > a { display: block; border: 0; border-radius: 0; padding: 12px 0; background: none; }
+html .v3-read .calc-list .name { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+html .v3-read .calc-list .desc { font-size: 15px; }
+.v3-read > .card > ul:not([class]) { padding-left: 1.3rem; }
 /* 961px 未満は 1 列: 題と見出しを 1 段小さく（長い題が 2 行に収まる） */
 @media (max-width: 960px) {
   .v3-read > h1 { font-size: 26px; line-height: 1.35; letter-spacing: 0; }
@@ -276,6 +286,15 @@ html .v3-read .calc-list .name { font-size: 18px; color: inherit; }
 }
 @media (max-width: 1100px) {
   html .v3-read .tbl :is(th, td) { font-size: 15px; line-height: 1.5; padding-inline: 3px; }
+}
+/* 字と式の表（.stack）: 列が入らない幅では、行ごとに 名 → 「列の名と中身」（td の data-l）を縦に並べる */
+.v3-read .stack td { overflow-wrap: anywhere; }
+@media screen and (max-width: 1100px) {
+  .v3-read .stack, .v3-read .stack :is(tbody, tr) { display: block; }
+  .v3-read .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .v3-read .stack tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  html .v3-read .stack tbody :is(th, td) { display: block; border: 0; padding: 2px 0; font-size: 15px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .v3-read .stack td[data-l]::before { content: attr(data-l); margin-right: 10px; font-size: 14px; color: var(--muted); }
 }
 /* 数字が 4 列の表（.pairs）: 狭い幅では、名前の行の下に「名と額」の組を 2 つずつ */
 @media screen and (max-width: 800px) {
@@ -296,7 +315,7 @@ html .v3-read .calc-list .name { font-size: 18px; color: inherit; }
   html .v3-read .tbl.num.names:not(.pairs) :is(th, td) + :is(th, td) { padding-left: 8px; }
   .v3-read .prefs td:last-child { min-width: 5.5em; }
   html .v3-read .src :is(th, td), html .v3-read .tbl thead th { white-space: normal; }
-  .v3-read :is(.tbl:not(.num, .prefs), .num.names) tbody th { min-width: 5em; }
+  .v3-read :is(.tbl:not(.num, .prefs), .num.names, table:not([class])) tbody th { min-width: 5em; }
 }
 /* 探す窓の無い頭: いちばん狭い幅では、言語の切り替えを 2 段目に */
 @media (max-width: 374px) {
@@ -509,6 +528,7 @@ html .v3-top .yt-ans { display: block; padding: 11px 0 10px; border-bottom: 1px 
   .v3-ex { margin-left: 2px; }
 }
 @media print {
+  html .v3-read :is(code, pre) { background: none; color: inherit; }
   /* 紙に要らない物: ボタン（図の上の印は残す）・何も入れていない「くわしく」と、行の右の字で足りる「くわしく」（print-state）の中・空の欄 */
   .v3-relay, .v3-rest > .voice-box, .v3-tool button:not(.mark), .v3-tool [role="tablist"] { display: none !important; }
   .v3-opt:is(.is-none, .print-state) > :not(summary) { display: none !important; }
