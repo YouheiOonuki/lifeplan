@@ -80,15 +80,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 :where(html:not([data-skin="base"])) :where(.fixed-bar) { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--border); padding: var(--sp-2) var(--sp-4); }
 /* yorozu-common:end */
 
-/* ヘッダー */
-.app-header { text-align: center; padding: var(--sp-6) var(--sp-4) var(--sp-4); background: var(--bg-2); border-bottom: 1px solid var(--border); }
-.app-header h1 { color: var(--accent); }
-.app-header .subtitle { font-size: var(--fs-s); color: var(--muted); margin: var(--sp-1) auto 0; max-width: 40em; }
-
 /* レイアウト */
-.app-main { max-width: 680px; margin: 0 auto; padding: var(--sp-4); }
 .card { margin-bottom: var(--sp-4); }
-.card h2 { color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: var(--sp-2); margin-bottom: var(--sp-3); }
+.card h2 { margin-bottom: var(--sp-3); }
 
 /* 入力 */
 .field { margin-bottom: var(--sp-4); }
@@ -98,10 +92,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .field #kubun { max-width: 18rem; }   /* 選んだ字がいちばん長い欄 */
 
 .btn { min-height: var(--tap); }
-
-/* 使い方ページの先頭の「ツールを使う」1 行（箱に入れない） */
-.to-tool { margin: 0 0 var(--sp-4); font-weight: 700; }
-.to-tool a::after { content: ' →'; }
 
 /* 読みもの（guide.html） */
 .content h3 { margin: var(--sp-4) 0 var(--sp-1); }
@@ -114,7 +104,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .small { font-size: var(--fs-s); color: var(--muted); margin-top: var(--sp-2); }
 
 /* フッター */
-.app-footer { text-align: center; padding: var(--sp-4); font-size: var(--fs-s); color: var(--muted); border-top: 1px solid var(--border); margin-top: var(--sp-2); }
 .footer-nav ul { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin-bottom: var(--sp-3); }
 .footer-nav a { color: var(--muted); text-decoration: none; }
 .footer-nav a:hover, .footer-nav a[aria-current="page"] { color: var(--accent); }
@@ -198,10 +187,18 @@ table.scen th[scope="row"] { white-space: normal; word-break: keep-all; }
 table.src { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
 table.src th, table.src td { border-bottom: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); vertical-align: top; text-align: left; }
 table.src td:nth-child(2) { font-variant-numeric: tabular-nums; }
+table.src :is(th, td):first-child { padding-left: 0; }
+/* 4 列が入らない幅は、値ごとに 名 → 数字 → 出典 → 確認日 を縦に並べる */
+@media screen and (max-width: 1100px) {
+  table.src, table.src tbody { display: block; }
+  table.src thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.src tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  html table.src :is(th, td) { display: block; border: 0; padding: 2px 0; }
+}
 
 /* 1 行に 1 つのリンク（使い方への行・道具へ戻る行・フッターの一覧）も押せる高さに（DESIGN の 44px。K192 段 3 の 4 の検収）。
    箱は名指しする。裸の :where(p, li) は、:only-child が要素だけを数えるので、親が字を持つ文中のリンクにも当たっていた（yorozu-plans QUEUE Q-518） */
-:where(html:not([data-skin="base"])) :where(p.to-tool, p.link-row, .footer-nav li) > a:only-child { display: inline-flex; align-items: center; min-height: var(--tap); }
+:where(html:not([data-skin="base"])) :where(p.link-row, .footer-nav li) > a:only-child { display: inline-flex; align-items: center; min-height: var(--tap); }
 
 /* 印刷 A4 2 枚: 1 枚目に結果・折れ線・3 つの前提、2 枚目に年ごとの表（2 段組み。100 歳まで 86 行でも 1 枚）。
    上の画面の規則（表の字の大きさ・余白）より後ろに置く（前に置くと画面の規則が勝って、表が 3〜4 枚に延びた。Q-369） */
@@ -212,8 +209,6 @@ table.src td:nth-child(2) { font-variant-numeric: tabular-nums; }
   main details::details-content { content-visibility: visible; display: block; }
   html .v3-in, .opts, .v3-opt > summary { display: none !important; }   /* 入れた値は「前提」の一覧の 1 行目に在る */
   main details > summary::before { content: none; }
-  .app-main { max-width: none; padding: 0; }   /* 使い方の頁 */
-  .app-footer { display: none; }
   html .v3-tool .v3-sec { margin-top: 5mm; }
   html .v3-tool h2 { font-size: 13pt; margin-bottom: 1mm; }
   #chart-box { break-inside: avoid; }
