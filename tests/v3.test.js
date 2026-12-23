@@ -109,3 +109,21 @@ test('固定資産税と修繕の欄が空の持ち家の断り: 上限なら「
   assert.equal(F({ own: 1, lim: 10.2, cur: 9, bal: [100, 500] }).tag, '固定資産税と修繕を含まない額');
   assert.equal(F({ own: 1, lim: null, zero: 39, cur: 9, neg: 38, bal: [-5] }).tag, '固定資産税と修繕は、計算に入れていない。');
 });
+
+test('条件の行の「・ほか N 項目」: 折りたたみの欄で面の答えが変わる時、まとまりの数を足す（D2119）', () => {
+  const V3 = require('../screen-v3.js'), Calc = require('../calc.js');
+  const run = (raw) => {
+    const d = Calc.normalizeInput(Object.assign({}, E, raw), 2026);
+    // 計算の代わり: 利回り・特別費・配偶者の年齢・固定資産税で変わり、介護を始める年齢では変わらない
+    const fake = { normalizeInput: Calc.normalizeInput, run: (x) => ({ ready: true, input: x, scenarios: [{ summary: {}, rows: [] }], limit: 10 + x.rate + x.specials.length + (x.spouse.age ? 1 : 0) + (x.housing.ownCost || 0) + (x.kids.some((k) => k.away) ? 2 : 0) }) };
+    return new Function('V3', 'Calc', 'THIS_YEAR', 'deps', 'face', cut('  var MORE = [', '  function condText(') + 'return others;')(V3, fake, 2026, {}, (a, b, L) => ({ num: String(L), unit: '万円' }))(d);
+  };
+  assert.equal(run({}), '');
+  assert.equal(run({ savings: 500, endAge: 90 }), '', '貯蓄は条件に、何歳までは見出しに名前が出る');
+  assert.equal(run({ kids: [{ birth: 2020, univ: 'ri' }] }), '', '大学は条件に名前が出る');
+  assert.equal(run({ kaigo: { from: 80 } }), '');
+  assert.equal(run({ rate: 2 }), '・ほか\u00a01\u00a0項目');
+  assert.equal(run({ rate: 2, specials: [{ year: 2030, amount: 100 }], kids: [{ birth: 2020, away: true }] }), '・ほか\u00a03\u00a0項目');
+  assert.equal(run({ housing: { type: 'own', loan: 9, loanYears: 25, ownCost: 20 } }), '・ほか\u00a01\u00a0項目');
+  assert.match(main, /course\.options\[course\.selectedIndex\]\.text\) \+ others\(d\);/);
+});

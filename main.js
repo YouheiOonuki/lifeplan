@@ -465,6 +465,18 @@
 
   // 答えの面の条件の 1 行。頭の「例:」は、全部が例なら「例:」、一部が例なら「一部は例:」（D2036）
   // 効きの大きい前提（貯蓄・子の進路）は、配偶者の年収より先に。course は子の進路の欄に見えている字
+  // 条件の 1 行に名前の出ない欄のまとまり（ScreenV3.others）: 折りたたみごとに 1 つ。今の貯蓄は条件に、「何歳まで」は見出しに名前が出る
+  var MORE = [['rate', 'inflation', 'raise'], ['retireAge', 'severance', 'pension'], ['spouse.age', 'kids'], ['living', 'medical', 'kubun', 'car', 'insurance', 'kaigo'], ['specials']];
+  function others(d) {
+    var base = Calc.normalizeInput({}, THIS_YEAR), own = d.housing.type === 'own';
+    base.kids = d.kids.map(function (k) { return Object.assign({}, k, { school: 'pub', away: false }); });   // 大学は条件に名前が出る
+    return V3.others(d, base, [[own ? 'housing.ownCost' : 'housing.renewal']].concat(MORE), function (x) {
+      var r = Calc.run(x, deps, THIS_YEAR);
+      if (!r.ready) return null;
+      var F = face(r.input, r.scenarios[0].summary, r.limit, r.scenarios[0].rows);
+      return [F.num, F.unit];
+    });
+  }
   function condText(d, course) {
     var h = d.housing, own = h.type === 'own', has = d.spouse.has;
     var keys = ['age', 'income', 'house', 'spouse', 'kids'].concat(own ? ['loan', 'loanYears'] : ['rent'], has ? ['spouseIncome'] : []);
@@ -532,7 +544,7 @@
     var d = res.input, base = res.scenarios[0], sm = base.summary, L = res.limit;
     var what = d.housing.type === 'rent' ? '家賃' : '返済';
     var F = face(d, sm, L, base.rows), course = $('kids-univ');
-    $('r-cond').textContent = condText(d, course.value === 'mix' ? '進路は子どもごと' : course.options[course.selectedIndex].text);
+    $('r-cond').textContent = condText(d, course.value === 'mix' ? '進路は子どもごと' : course.options[course.selectedIndex].text) + others(d);
     $('r-lead').textContent = F.lead;
     $('result-tag').textContent = F.tag;
     V3.num('result', F.num, F.unit);
