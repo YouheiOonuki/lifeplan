@@ -10,7 +10,8 @@
   'use strict';
 
   var CHECKED = '2026-10-03';   // 下の出典を最後に原文で確かめた日（行ごとに開き直した日は CHECKED_1117 など別に持つ。ページの最終確認日はいちばん古い日）
-  var CHECKED_1117 = '2026-11-17'; // 10 月・12 月の保守（国民医療費・子供の学習費調査・私立大学の学生納付金等調査）を開き直した日
+  var CHECKED_1117 = '2026-11-17'; // 10 月・12 月の保守（国民医療費・私立大学の学生納付金等調査）を開き直した日
+  var CHECKED_1225 = '2026-12-25'; // 子供の学習費調査（令和7年度。2026-12-23 の資料）を開いた日
   var ESTAT_2P = 'https://www.e-stat.go.jp/stat-search/files?tclass=000000330002&cycle=7&year=20250';
   var ESTAT_1P = 'https://www.e-stat.go.jp/stat-search/files?page=1&layout=datalist&toukei=00200561&tstat=000000330001&cycle=7&year=20250&month=0&tclass1=000000330001&tclass2=000000330022&tclass3=000000330023&result_back=1&tclass4val=0';
 
@@ -83,15 +84,15 @@
     // --- 教育（1 年あたり。学校教育費・学校給食費・学校外活動費の合計） ---
     gakushuhi: {
       value: {
-        kinder: { pub: 184646, pri: 347338 },
-        elem: { pub: 366599, pri: 1741516 },
-        junior: { pub: 542450, pri: 1560359 },
-        high: { pub: 596954, pri: 1179261 },
+        kinder: { pub: 189323, pri: 398051 },
+        elem: { pub: 385555, pri: 2039850 },
+        junior: { pub: 564208, pri: 1814210 },
+        high: { pub: 596459, pri: 1209430 },
       },
-      label: '子供の学習費（学習費総額、令和5年度、訂正後）',
-      source: '文部科学省「令和５年度子供の学習費調査結果のポイント」表1（令和8年1月16日）',
-      url: 'https://www.mext.go.jp/content/20260116-mxt_chousa01-000039333_1.pdf', checked: CHECKED_1117,
-      note: '高校は全日制。令和6年12月の公表値のうち公立小・私立小・公立中・公立高・私立高は訂正後の値',
+      label: '子供の学習費（学習費総額、令和7年度）',
+      source: '文部科学省「令和7年度子供の学習費調査結果のポイント」表1',
+      url: 'https://www.mext.go.jp/content/20261223-mxt_chousa01-000054245_1.pdf', checked: CHECKED_1225,
+      note: '高校は全日制',
     },
     univNational: {
       value: { tuition: 535800, entrance: 282000 },
