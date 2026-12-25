@@ -33,7 +33,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var deps = {
     TakeHome: window.TakeHome, TakeHomeValues: window.TakeHomeValues, Nenmatsu: window.Nenmatsu, TaxValues: window.TaxValues,
-    Juminzei: window.Juminzei, JuminzeiValues: window.JuminzeiValues, Ikukyu: window.Ikukyu, KuriageValues: window.KuriageValues,
+    Juminzei: window.Juminzei, JuminzeiValues: window.JuminzeiValues, Ikukyu: window.Ikukyu, KuriageValues: window.KuriageValues, Sokusan: window.Sokusan,
   };
   var depsOk = Object.keys(deps).every(function (k) { return !!deps[k]; });
 
