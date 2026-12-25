@@ -28,7 +28,7 @@ function deps() {
   const L = (f) => require(path.join(SEIDO, 'lib', f));
   return {
     TakeHome: L('take-home.js'), TakeHomeValues: L('take-home-values.js'), Nenmatsu: L('nenmatsu.js'), TaxValues: L('tax2026.js'),
-    Juminzei: L('juminzei.js'), JuminzeiValues: L('juminzei-values.js'), Ikukyu: L('ikukyu.js'), KuriageValues: L('kuriage-values.js'),
+    Juminzei: L('juminzei.js'), JuminzeiValues: L('juminzei-values.js'), Ikukyu: L('ikukyu.js'), KuriageValues: L('kuriage-values.js'), Sokusan: L('sokusan.js'),
   };
 }
 const needSeido = { skip: SEIDO ? false : seidoWhy };
@@ -239,6 +239,40 @@ test('年金の手取り: 年金 200万円 → 所得税 0・住民税 49,500 �
   assert.equal(m.incomeTax, 18300);
   // 雑所得 45万円以下は住民税なし
   assert.equal(Calc.pensionNet(1500000, deps()).resident, 0);
+});
+
+test('年金の手取り: 高い年金でも、速算表の 40%・45% の段で計算する。段の境で税額が飛ばない', needSeido, () => {
+  const D = deps();
+  // 2,400万円 → 雑所得 2,204.5万円、基礎控除 62万円、課税 2,142.5万円 × 40% − 279.6万円 = 577.4万円、× 102.1% = 5,895,254 → 5,895,200
+  assert.deepEqual([Calc.pensionNet(24000000, D).zatsu, Calc.pensionNet(24000000, D).incomeTax], [22045000, 5895200]);
+  // 1億円 → 雑所得 9,804.5万円、基礎控除 0、× 45% − 479.6万円 = 39,324,250、× 102.1% = 40,150,059 → 40,150,000
+  assert.equal(Calc.pensionNet(100000000, D).incomeTax, 40150000);
+  // 1,000 円ごとに、税の増え方は「課税所得の増え × 45% × 102.1%」までに収まる（基礎控除が減る所得 2,350〜2,500万円の外）
+  for (const [from, to] of [[20000000, 21000000], [41500000, 42500000]]) {
+    let prev = Calc.pensionNet(from, D).incomeTax;
+    for (let p = from + 1000; p <= to; p += 1000) {
+      const t = Calc.pensionNet(p, D).incomeTax;
+      assert.ok(t >= prev && t - prev <= 600, p + ' 円: ' + prev + ' → ' + t);
+      prev = t;
+    }
+  }
+});
+
+test('入力の上限と下限の組で、計算が例外にならず、出る額はどれも数', needSeido, () => {
+  const D = deps(), R = C.RANGE;
+  const ends = (k) => [R[k][0], R[k][1]];
+  let n = 0;
+  for (const self of [2000, 2070, 2400, 10000]) for (const start of ends('pensionStart')) for (const spouse of [0, 10000]) {
+    const r = Calc.run({ age: 40, income: 600, spouse: { has: true, income: 300, age: 40 }, housing: { type: 'rent', rent: 10 }, pension: { self, spouse, start } }, D, Y);
+    assert.ok(r.ready && r.scenarios.every((s) => s.rows.every((x) => Object.values(x).every((v) => typeof v !== 'number' || Number.isFinite(v)))), [self, start, spouse].join('/'));
+    n++;
+  }
+  for (const age of ends('age')) for (const income of [0, 100000]) for (const raise of ends('raise')) for (const inflation of ends('inflation')) for (const retireAge of ends('retireAge')) for (const joinAge of ends('joinAge')) for (const rate of ends('rate')) {
+    const r = Calc.run({ age, income, raise, inflation, retireAge, rate, spouse: { has: true, income, age }, housing: { type: 'rent', rent: 10 }, pension: { joinAge } }, D, Y);
+    assert.ok(r.ready && r.scenarios.every((s) => s.rows.every((x) => Object.values(x).every((v) => typeof v !== 'number' || Number.isFinite(v)))), [age, income, raise, inflation, retireAge, joinAge, rate].join('/'));
+    n++;
+  }
+  assert.equal(n, 16 + 128);
 });
 
 test('筋書き: 支出 +10% と、利回りが 0 でなければ 利回り 0 を並べる', needSeido, () => {

@@ -6,7 +6,7 @@
 // 手取り・税・社会保険料の計算は seido-keisan の lib/*.js をそのまま呼ぶ（deps。値も計算も写さない）:
 //   働いている間の手取り率  lib/take-home.js の calc（その年収のときの手取り ÷ 年収）を、昇給を入れた年ごとの年収で。
 //                           所得金額調整控除は、給与が 850 万円を超え、23 歳未満の子がいる年に入る
-//   年金の手取り率          lib/nenmatsu.js の kisoKojo・sokusan、lib/tax2026.js の復興特別所得税、
+//   年金の手取り率          lib/nenmatsu.js の kisoKojo、lib/sokusan.js の速算表（45% の段まで）、lib/tax2026.js の復興特別所得税、
 //                           lib/juminzei-values.js・lib/juminzei.js の基礎控除・税率・均等割・非課税の基準
 //   標準報酬月額            lib/ikukyu.js の hyojunFromSalary・hyojunKounen
 //   繰上げ・繰下げの率      lib/kuriage-values.js
@@ -213,7 +213,7 @@
     // 所得税（令和8年分の基礎控除・速算表・復興特別所得税 102.1%、100円未満切り捨て）
     var ty = TV.taxYear;
     var taxable = Math.floor(Math.max(0, zatsu - N.kisoKojo(zatsu, ty)) / 1000) * 1000;
-    var st = taxable > 0 ? N.sokusan(taxable, ty).value : 0;
+    var st = deps.Sokusan.tax(taxable);   // lib/nenmatsu.js の sokusan は年末調整の範囲（課税 1,805万円）までしか無い
     var incomeTax = Math.floor(st * TAX.years[ty].fukkou / 100000) * 100;
     // 住民税（標準の税率・1級地。基礎控除・調整控除・均等割・森林環境税・非課税の基準）
     var nd = JV.CURRENT, Y = JV.nendo[nd];
